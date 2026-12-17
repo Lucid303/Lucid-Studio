@@ -1,4 +1,4 @@
-LUCID STUDIO v1.6.0
+LUCID STUDIO v1.6.1
 
 GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
 1. Make a new GitHub repository (private is fine).
@@ -7,7 +7,7 @@ GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
    if it is missing, click Add file > Create new file, type  .github/workflows/build.yml
    as the name, and paste in the text of build-workflow-copy.yml.
 4. Open the Actions tab. The build starts by itself (or click Build Lucid Studio > Run workflow).
-5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.6.0.exe).
+5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.6.1.exe).
 Every time you upload a new version, GitHub rebuilds it.
 
 BACKUP DRIVE
@@ -26,3 +26,8 @@ DOC SYNC
 On any note card click "Link doc" and paste a Google Doc link. The note and the doc then stay in sync (checked every 15 seconds).
 - Use a doc made just for that note. Sync is plain text only. Writing a note change back REPLACES the doc's contents, so formatting, tables and images in the doc are lost.
 - If you change both sides within the same 15 seconds, the doc's version wins.
+
+IF GITHUB SAYS "No files were found with the provided path"
+Your repository still has an OLD .github/workflows/build.yml (hidden folders are skipped when you drag files in).
+Fix: on GitHub open .github/workflows/build.yml, click the pencil icon, replace everything with the text of build-workflow-copy.yml, and commit.
+(Version 1.6.1 also makes the build leave a copy named Lucid-Studio.exe, so even the old file finds something.)

@@ -85,9 +85,7 @@ function addImg(f,x,y){const r=new FileReader();r.onload=()=>{const im=new Image
 $('#fi').onchange=e=>{const v=$('#view');[...e.target.files].forEach((f,i)=>addImg(f,v.scrollLeft+80+i*30,v.scrollTop+60+i*30));e.target.value=''};
 addEventListener('paste',e=>{if(B().type!='board')return;const v=$('#view');[...(e.clipboardData||{}).files||[]].filter(f=>f.type.startsWith('image/')).forEach((f,i)=>addImg(f,v.scrollLeft+80+i*30,v.scrollTop+60+i*30))});
 function mk(it){const d=document.createElement('div');d.className='it '+it.t;d.dataset.id=it.id;d.style.cssText=`left:${it.x}px;top:${it.y}px;width:${it.w}px;height:${it.h}px`;if(it.t=='note')d.style.background=it.c;if(it.t!='col')d.style.zIndex=++Z;
- const g=document.createElement('div');g.className='grip';
- if(it.t=='note'){const b=document.createElement('button');b.textContent='Color';b.onclick=()=>{it.c=COLS[(COLS.indexOf(it.c)+1)%COLS.length];d.style.background=it.c;save()};g.append(b);const l=document.createElement('button');l.textContent=it.gdoc?'Linked':'Link doc';l.title='Keep this note in sync with a Google Doc';l.onclick=()=>linkDoc(it,l);g.append(l)}
- const x=document.createElement('button');x.textContent='Delete';x.onclick=()=>{B().items=B().items.filter(i=>i!=it);d.remove();save()};g.append(x);d.append(g);
+ const g=document.createElement('div');g.className='grip';g.title='Drag to move. Right-click for more.';d.append(g);if(it.gdoc)g.textContent='Synced with a Google Doc';
  if(it.t=='note'){const t=document.createElement('textarea');t.value=it.text;t.placeholder='Write something';t.oninput=()=>{it.text=t.value;save()};d.append(t)}
  if(it.t=='col'){const t=document.createElement('input');t.value=it.text;t.placeholder='Column title';t.oninput=()=>{it.text=t.value;save()};d.append(t)}
  if(it.t=='link'){const t=document.createElement('input');t.value=it.text;t.placeholder='Paste a link (Pinterest, YouTube, any site)';t.oninput=()=>{it.text=t.value;save()};const o=document.createElement('button');o.textContent='Open link';o.style.margin='0 8px 8px';o.onclick=()=>{let u=t.value.trim();if(u)open(/^https?:/.test(u)?u:'https://'+u,'_blank')};d.append(t,o)}

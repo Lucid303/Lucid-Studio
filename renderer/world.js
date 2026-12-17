@@ -51,7 +51,8 @@ const UC={};function underDraw(g){const u=B().under;if(!u)return;let im=UC[u.src
 async function gConnect(){if(needApp())return;const id=prompt('Google OAuth client ID (see README step "Google")');if(!id)return;const sc=prompt('Google OAuth client secret');if(!sc)return;stat('Finish signing in, in your browser...');
  try{await api.gConnect(id.trim(),sc.trim());stat('Google connected')}catch(e){stat('Google connection failed',1);alert(e.message)}}
 function linkDoc(it,btn){if(needApp())return;const u=prompt('Paste the Google Doc link. Use a doc made just for this note (plain text only; clear the box to unlink).',it.gdoc?'https://docs.google.com/document/d/'+it.gdoc:'');if(u===null)return;
- if(!u.trim()){delete it.gdoc;btn.textContent='Link doc';save();return}const m=u.match(/\/d\/([\w-]+)/);if(!m)return alert('That is not a Google Doc link.');it.gdoc=m[1];it.last=null;btn.textContent='Linked';save();syncNow()}
+ if(!u.trim()){delete it.gdoc;gripLabel(it);save();return}const m=u.match(/\/d\/([\w-]+)/);if(!m)return alert('That is not a Google Doc link.');it.gdoc=m[1];it.last=null;gripLabel(it);save();syncNow()}
+function gripLabel(it){const g=document.querySelector('.it[data-id="'+it.id+'"] .grip');if(g)g.textContent=it.gdoc?'Synced with a Google Doc':''}
 let syncing=0;
 async function syncNow(){if(!window.api||syncing)return;let n=0;syncing=1;
  try{for(const b of S.boards)for(const it of b.items||[]){if(!it.gdoc)continue;n++;const d=await api.gDocRead(it.gdoc);let ch=1;
@@ -117,7 +118,7 @@ function ctxItem(it,d,e){const T=msel.has(it)?[...msel]:[it],n=T.length>1?' '+T.
  const items=[{t:'Duplicate'+n,f:()=>{T.forEach(o=>{const c=JSON.parse(JSON.stringify(o));c.id=uid();c.x+=30;c.y+=30;delete c.gdoc;delete c.last;B().items.push(c);$('#stage').append(mk(c))});save()}},
   {t:'Delete'+n,f:()=>{B().items=B().items.filter(i=>!T.includes(i));T.forEach(o=>{const el=document.querySelector('.it[data-id="'+o.id+'"]');if(el)el.remove()});msel.clear();sel=null;save()}},{sep:1},
   {t:'Bring to front',f:()=>{if(it.t!='col')d.style.zIndex=++Z}},{t:'Send to back',f:()=>{d.style.zIndex=0}}];
- if(it.t=='note')items.push({sep:1},{t:'Change color',f:()=>{it.c=COLS[(COLS.indexOf(it.c)+1)%COLS.length];d.style.background=it.c;save()}},{t:it.gdoc?'Change linked Google Doc':'Link to a Google Doc',f:()=>{const b=[...d.querySelectorAll('.grip button')].find(x=>x.title&&x.title.startsWith('Keep this note'))||{};linkDoc(it,b)}});
+ if(it.t=='note')items.push({sep:1},{t:'Change color',f:()=>{it.c=COLS[(COLS.indexOf(it.c)+1)%COLS.length];d.style.background=it.c;save()}},{t:it.gdoc?'Change linked Google Doc':'Link to a Google Doc',f:()=>linkDoc(it,{})});
  showMenu(e.clientX,e.clientY,items)}
 function tabMenu(e,i){e.preventDefault();const b=S.boards[i],mv=(a,c)=>{[S.boards[a],S.boards[c]]=[S.boards[c],S.boards[a]];S.cur=c;save();show()};
  showMenu(e.clientX,e.clientY,[{t:'Rename',f:()=>{const n=prompt('Rename',b.name);if(n){b.name=n;save();tabs()}}},
@@ -155,3 +156,23 @@ function impDxf(){if(B().type!='plan')return;const f=document.createElement('inp
  let mx=1e18,my=1e18;SG.forEach(s=>s.forEach(q=>{q[0]*=k;q[1]*=-k;mx=Math.min(mx,q[0]);my=Math.min(my,q[1])}));
  snap();SG.slice(0,5000).forEach(s=>{const a=[+(s[0][0]-mx+1).toFixed(2),+(s[0][1]-my+1).toFixed(2)],b=[+(s[1][0]-mx+1).toFixed(2),+(s[1][1]-my+1).toFixed(2)];if(a[0]!=b[0]||a[1]!=b[1])B().walls.push({a,b,k:'w'})});
  save();draw();stat('Imported '+Math.min(SG.length,5000)+' lines as walls')};r.readAsText(f.files[0])};f.click()}
+
+/* ---------- Light / dark mode ---------- */
+(function(){const s=document.createElement('style');s.textContent=`.grip{font-size:11px;color:var(--mut);justify-content:flex-start;padding-left:8px}
+html[data-theme=dark]{--ink:#e8ebef;--mut:#9aa5b1;--line:#3b4653;--paper:#1c2128;color-scheme:dark}
+html[data-theme=dark] body{background:var(--paper);color:var(--ink)}
+html[data-theme=dark] button,html[data-theme=dark] select,html[data-theme=dark] input,html[data-theme=dark] textarea{background:#2a323c;color:var(--ink);border-color:var(--line)}
+html[data-theme=dark] header button{background:#2a323c}
+html[data-theme=dark] #tools{background:#232a33}html[data-theme=dark] #tools button.on{background:var(--acc);color:#fff}
+html[data-theme=dark] #side{background:#20262e}html[data-theme=dark] #tabs button{background:transparent}html[data-theme=dark] #tabs button:hover{background:#2c343f}html[data-theme=dark] #tabs button.on{background:#343d49}
+html[data-theme=dark] #view{background:#1c2128 radial-gradient(#323a45 1px,transparent 1px) 0 0/24px 24px}
+html[data-theme=dark] .it{background:#2a323c;border-color:var(--line)}html[data-theme=dark] .it.col{background:#252c35}html[data-theme=dark] .it.note{color:#17202b}html[data-theme=dark] .it.note textarea{color:#17202b;background:transparent}
+html[data-theme=dark] .it textarea,html[data-theme=dark] .it input{background:transparent}html[data-theme=dark] .it img{background:#2a323c}
+html[data-theme=dark] .grip{background:rgba(255,255,255,.08)}
+html[data-theme=dark] #wsvg{background:#1c2128 radial-gradient(#323a45 1px,transparent 1px) 0 0/24px 24px}html[data-theme=dark] #wsvg text{fill:#e8ebef}
+html[data-theme=dark] #wside{background:#232a33}html[data-theme=dark] .wl,html[data-theme=dark] .wi{border-color:var(--line)}html[data-theme=dark] .chip.on{background:var(--acc);color:#fff}
+html[data-theme=dark] #menu{background:#2a323c}html[data-theme=dark] #menu button{background:transparent}html[data-theme=dark] #menu button:hover{background:#3a4552}
+html[data-theme=dark] #c2{filter:invert(.92) hue-rotate(180deg)}html[data-theme=dark] #c3{filter:brightness(.78)}`;document.head.append(s);
+ const KEY='lucid-theme';let t=localStorage.getItem(KEY)||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+ const b=document.createElement('button');b.id='theme';const ap=()=>{document.documentElement.dataset.theme=t;b.textContent=t=='dark'?'Light mode':'Dark mode'};
+ b.onclick=()=>{t=t=='dark'?'light':'dark';localStorage.setItem(KEY,t);ap()};document.getElementById('drv').before(b);ap()})();
