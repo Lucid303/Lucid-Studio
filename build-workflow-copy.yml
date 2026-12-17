@@ -16,4 +16,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Lucid-Studio-exe
-          path: dist/Lucid-Studio.exe
+          path: dist/Lucid-Studio-v*.exe

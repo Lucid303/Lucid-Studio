@@ -26,12 +26,16 @@ ipcMain.on('prompt',(ev,msg,def)=>{let done=false;const pw=new BrowserWindow({wi
  const fin=(e,v)=>{if(done)return;done=true;ev.returnValue=v;pw.destroy()};
  ipcMain.once('prompt-done',fin);pw.on('closed',()=>{if(!done){done=true;ipcMain.removeListener('prompt-done',fin);ev.returnValue=null}})});
 
-/* Pinterest: opens the board in a window (log in if needed), scrolls it, collects every pin image */
-ipcMain.handle('pinterest',async(e,url)=>{const w=new BrowserWindow({width:1100,height:850,parent:win,webPreferences:{partition:'persist:pin'}});
- try{await w.loadURL(url);await dialog.showMessageBox(w,{message:'Log in to Pinterest in this window if asked, and make sure the board is showing. Click OK to start collecting pins.'});
-  const urls=await w.webContents.executeJavaScript(`(async()=>{const s=new Set();let same=0,last=0;for(let i=0;i<80&&same<4&&s.size<300;i++){document.querySelectorAll('img').forEach(im=>{const u=im.currentSrc||im.src;if(/i\\.pinimg\\.com/.test(u)&&!/\\/(30x30|60x60|75x75)/.test(u))s.add(u.replace(/\\/\\d+x(\\d+)?(_RS)?\\//,'/736x/'))});window.scrollBy(0,1200);await new Promise(r=>setTimeout(r,900));same=s.size==last?same+1:0;last=s.size}return[...s]})()`);
+/* Pinterest: you log in and open the board in a window, then click the blue Collect button; only real pins (links to /pin/) are read */
+ipcMain.handle('pinterest',async(e,url)=>{const w=new BrowserWindow({width:1100,height:850,parent:win,title:'Pinterest - log in, open your board, then click the blue Collect button',webPreferences:{partition:'persist:pin'}});
+ const inject=()=>w.isDestroyed()?0:w.webContents.executeJavaScript(`(()=>{if(document.getElementById('lucid-go')||!document.body)return;const b=document.createElement('button');b.id='lucid-go';b.textContent='Collect pins from this page';b.style.cssText='position:fixed;z-index:2147483647;right:16px;bottom:16px;padding:12px 18px;font:600 15px system-ui;background:#1f4fd8;color:#fff;border:0;border-radius:8px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4)';b.onclick=()=>{window.__lucidGo=1;b.textContent='Collecting... keep this window open';b.disabled=true};document.body.append(b)})()`).catch(()=>{});
+ w.on('page-title-updated',ev=>ev.preventDefault());
+ try{w.loadURL(url).catch(()=>{});
+  for(;;){if(w.isDestroyed())throw new Error('The Pinterest window was closed before collecting');await inject();
+   if(await w.webContents.executeJavaScript('!!window.__lucidGo').catch(()=>false))break;await new Promise(r=>setTimeout(r,700))}
+  const urls=await w.webContents.executeJavaScript(`(async()=>{const s=new Set();let same=0,last=0;for(let i=0;i<80&&same<4&&s.size<300;i++){document.querySelectorAll('a[href*="/pin/"] img').forEach(im=>{const u=im.currentSrc||im.src;if(/i\\.pinimg\\.com/.test(u)&&!/\\/(30x30|60x60|75x75)/.test(u))s.add(u.replace(/\\/\\d+x(\\d+)?(_RS)?\\//,'/736x/'))});window.scrollBy(0,1200);await new Promise(r=>setTimeout(r,900));same=s.size==last?same+1:0;last=s.size}return[...s]})()`);
   const out=[];for(const u of urls){try{const r=await w.webContents.session.fetch(u);out.push('data:'+(r.headers.get('content-type')||'image/jpeg')+';base64,'+Buffer.from(await r.arrayBuffer()).toString('base64'))}catch(x){}}
-  return out}finally{w.destroy()}});
+  return out}finally{if(!w.isDestroyed())w.destroy()}});
 
 /* Google Docs / Sheets / Slides: downloads the text export using your Google sign-in */
 const gx=url=>{const m=url.match(/\/(document|spreadsheets|presentation)\/d\/([\w-]+)/);if(!m)return null;const k=m[1],id=m[2],g=(url.match(/gid=(\d+)/)||[])[1];
