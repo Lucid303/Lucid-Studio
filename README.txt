@@ -1,0 +1,28 @@
+LUCID STUDIO v1.3
+
+GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
+1. Make a new GitHub repository (private is fine).
+2. Upload everything from this folder (drag the contents in; 100 files per upload is plenty).
+3. Check that .github/workflows/build.yml is there. Hidden folders sometimes get skipped:
+   if it is missing, click Add file > Create new file, type  .github/workflows/build.yml
+   as the name, and paste in the text of build-workflow-copy.yml.
+4. Open the Actions tab. The build starts by itself (or click Build Lucid Studio > Run workflow).
+5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get Lucid-Studio.exe.
+Every time you upload a new version, GitHub rebuilds it.
+
+BACKUP DRIVE
+Click "Backup drive" and pick a folder on your flash drive. Every change is copied there.
+
+GOOGLE (needed for doc sync and for importing private Google files)
+One-time setup, about 10 minutes:
+1. Go to console.cloud.google.com and create a project.
+2. APIs & Services > Library: enable "Google Docs API" and "Google Drive API".
+3. APIs & Services > OAuth consent screen: choose External, fill in a name and your email, add yourself as a Test user.
+4. Credentials > Create credentials > OAuth client ID > type "Desktop app". Copy the client ID and client secret.
+5. In Lucid Studio, on a board, click "Connect Google", paste the two values, and approve in your browser.
+   (Google may warn the app is unverified. That is normal for your own test app: Advanced > Continue.)
+
+DOC SYNC
+On any note card click "Link doc" and paste a Google Doc link. The note and the doc then stay in sync (checked every 15 seconds).
+- Use a doc made just for that note. Sync is plain text only. Writing a note change back REPLACES the doc's contents, so formatting, tables and images in the doc are lost.
+- If you change both sides within the same 15 seconds, the doc's version wins.

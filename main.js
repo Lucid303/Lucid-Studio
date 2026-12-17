@@ -1,0 +1,67 @@
+const{app,BrowserWindow,ipcMain,dialog,session,shell}=require('electron'),path=require('path'),fs=require('fs'),http=require('http');
+let win,lastStamp=0;
+const cfgP=()=>path.join(app.getPath('userData'),'config.json');
+const cfg=()=>{try{return JSON.parse(fs.readFileSync(cfgP()))}catch(e){return{}}};
+const setCfg=o=>fs.writeFileSync(cfgP(),JSON.stringify(Object.assign(cfg(),o)));
+app.whenReady().then(()=>{win=new BrowserWindow({width:1400,height:900,title:'Lucid Studio',autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.js')}});
+ win.webContents.setWindowOpenHandler(({url})=>{shell.openExternal(url);return{action:'deny'}});win.loadFile('renderer/index.html')});
+app.on('window-all-closed',()=>app.quit());
+
+/* backup drive: every save goes to the chosen folder (latest + timestamped copies) */
+ipcMain.handle('dirStatus',()=>{const d=cfg().dir;return d&&fs.existsSync(d)?d:null});
+ipcMain.handle('pickDir',async()=>{const r=await dialog.showOpenDialog(win,{title:'Choose a folder on your flash drive',properties:['openDirectory','createDirectory']});if(r.canceled)return null;setCfg({dir:r.filePaths[0]});return r.filePaths[0]});
+ipcMain.handle('backup',(e,txt)=>{try{fs.writeFileSync(path.join(app.getPath('userData'),'studio-local.json'),txt)}catch(x){}
+ const d=cfg().dir;if(!d||!fs.existsSync(d))return{ok:false};
+ try{fs.writeFileSync(path.join(d,'studio-latest.json'),txt);const n=Date.now();
+  if(n-lastStamp>120000){lastStamp=n;fs.writeFileSync(path.join(d,'studio-backup-'+new Date().toISOString().replace(/[:.]/g,'-').slice(0,19)+'.json'),txt);
+   const old=fs.readdirSync(d).filter(f=>f.startsWith('studio-backup-')).sort();while(old.length>30)fs.unlinkSync(path.join(d,old.shift()))}
+  return{ok:true,path:d}}catch(x){return{ok:false}}});
+ipcMain.handle('restore',()=>{try{return fs.readFileSync(path.join(cfg().dir,'studio-latest.json'),'utf8')}catch(e){return null}});
+
+/* electron has no prompt(), so this gives the app one */
+ipcMain.on('prompt',(ev,msg,def)=>{let done=false;const pw=new BrowserWindow({width:420,height:170,parent:win,modal:true,resizable:false,minimizable:false,autoHideMenuBar:true,title:'Lucid Studio',webPreferences:{nodeIntegration:true,contextIsolation:false}});
+ const html=`<body style="font:14px system-ui;padding:14px"><div id=m></div><input id=i style="width:100%;margin:10px 0;padding:6px"><div style="text-align:right"><button id=c>Cancel</button> <button id=o>OK</button></div><script>const{ipcRenderer:r}=require('electron');const q=new URLSearchParams(location.hash.slice(1));m.textContent=q.get('m');i.value=q.get('d');i.focus();i.select();
+ const fin=v=>r.send('prompt-done',v);o.onclick=()=>fin(i.value);c.onclick=()=>fin(null);i.onkeydown=e=>{if(e.key=='Enter')fin(i.value);if(e.key=='Escape')fin(null)}<\/script>`;
+ pw.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(html)+'#m='+encodeURIComponent(msg||'')+'&d='+encodeURIComponent(def||''));
+ const fin=(e,v)=>{if(done)return;done=true;ev.returnValue=v;pw.destroy()};
+ ipcMain.once('prompt-done',fin);pw.on('closed',()=>{if(!done){done=true;ipcMain.removeListener('prompt-done',fin);ev.returnValue=null}})});
+
+/* Pinterest: opens the board in a window (log in if needed), scrolls it, collects every pin image */
+ipcMain.handle('pinterest',async(e,url)=>{const w=new BrowserWindow({width:1100,height:850,parent:win,webPreferences:{partition:'persist:pin'}});
+ try{await w.loadURL(url);await dialog.showMessageBox(w,{message:'Log in to Pinterest in this window if asked, and make sure the board is showing. Click OK to start collecting pins.'});
+  const urls=await w.webContents.executeJavaScript(`(async()=>{const s=new Set();let same=0,last=0;for(let i=0;i<80&&same<4&&s.size<300;i++){document.querySelectorAll('img').forEach(im=>{const u=im.currentSrc||im.src;if(/i\\.pinimg\\.com/.test(u)&&!/\\/(30x30|60x60|75x75)/.test(u))s.add(u.replace(/\\/\\d+x(\\d+)?(_RS)?\\//,'/736x/'))});window.scrollBy(0,1200);await new Promise(r=>setTimeout(r,900));same=s.size==last?same+1:0;last=s.size}return[...s]})()`);
+  const out=[];for(const u of urls){try{const r=await w.webContents.session.fetch(u);out.push('data:'+(r.headers.get('content-type')||'image/jpeg')+';base64,'+Buffer.from(await r.arrayBuffer()).toString('base64'))}catch(x){}}
+  return out}finally{w.destroy()}});
+
+/* Google Docs / Sheets / Slides: downloads the text export using your Google sign-in */
+const gx=url=>{const m=url.match(/\/(document|spreadsheets|presentation)\/d\/([\w-]+)/);if(!m)return null;const k=m[1],id=m[2],g=(url.match(/gid=(\d+)/)||[])[1];
+ return{id,mime:k=='spreadsheets'?'text/csv':'text/plain',kind:{document:'Google Doc',spreadsheets:'Google Sheet',presentation:'Google Slides'}[k],u:`https://docs.google.com/${k}/d/${id}/`+(k=='presentation'?'export/txt':k=='document'?'export?format=txt':'export?format=csv'+(g?'&gid='+g:''))}};
+ipcMain.handle('google',async(e,url)=>{const x=gx(url);if(!x)throw new Error('That is not a Google Doc, Sheet or Slides link');const ses=session.fromPartition('persist:google');
+ try{const tk=await token();if(tk){const r=await fetch(`https://www.googleapis.com/drive/v3/files/${x.id}/export?mimeType=${encodeURIComponent(x.mime)}`,{headers:{Authorization:'Bearer '+tk}});if(r.ok)return{kind:x.kind,text:(await r.text()).replace(/^\uFEFF/,'').slice(0,60000)}}}catch(e){}
+
+ const get=async()=>{try{const r=await ses.fetch(x.u),t=await r.text();return r.ok&&!/^\s*<(!doctype|html)/i.test(t)?t:null}catch(e){return null}};
+ let t=await get();
+ if(t===null){const w=new BrowserWindow({width:1000,height:800,parent:win,webPreferences:{partition:'persist:google'}});await w.loadURL(url);await dialog.showMessageBox(w,{message:'Sign in to Google in this window until you can see the file, then click OK.'});w.destroy();t=await get()}
+ if(t===null)throw new Error('Could not open that file. Check that your account can view it.');return{kind:x.kind,text:t.replace(/^\uFEFF/,'').slice(0,60000)}});
+
+/* Google sign-in through your normal browser (Google blocks sign-in inside app windows) */
+let tokCache=null;
+async function token(){const c=cfg().g;if(!c||!c.refresh)return null;if(tokCache&&tokCache.exp>Date.now()+60000)return tokCache.at;
+ const r=await fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:c.id,client_secret:c.secret,refresh_token:c.refresh,grant_type:'refresh_token'})}),j=await r.json();
+ if(!j.access_token)throw new Error('Google sign-in expired. Click Connect Google again.');tokCache={at:j.access_token,exp:Date.now()+j.expires_in*1000};return j.access_token}
+ipcMain.handle('gConnect',(e,id,secret)=>new Promise((res,rej)=>{let ru='';
+ const srv=http.createServer(async(q,s)=>{const code=new URL(q.url,'http://127.0.0.1').searchParams.get('code');if(!code){s.end('Waiting for Google...');return}
+  s.end('<body style="font:16px system-ui;padding:40px">Connected. You can close this tab and go back to Lucid Studio.</body>');srv.close();
+  try{const r=await fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({code,client_id:id,client_secret:secret,redirect_uri:ru,grant_type:'authorization_code'})}),j=await r.json();
+   if(!j.refresh_token)return rej(new Error(j.error_description||'Google did not return a sign-in token'));setCfg({g:{id,secret,refresh:j.refresh_token}});tokCache=null;res(true)}catch(x){rej(x)}});
+ srv.listen(0,'127.0.0.1',()=>{ru='http://127.0.0.1:'+srv.address().port;shell.openExternal('https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:id,redirect_uri:ru,response_type:'code',scope:'https://www.googleapis.com/auth/documents https://www.googleapis.com/auth/drive.readonly',access_type:'offline',prompt:'consent'}))});
+ setTimeout(()=>{try{srv.close()}catch(e){}rej(new Error('Timed out waiting for Google'))},300000)}));
+
+/* two-way doc sync: read and replace the text of a Google Doc */
+async function docRead(id,tk){const r=await fetch('https://docs.googleapis.com/v1/documents/'+id,{headers:{Authorization:'Bearer '+tk}}),j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||'Could not read the doc');
+ let t='';(j.body.content||[]).forEach(b=>((b.paragraph&&b.paragraph.elements)||[]).forEach(el=>{t+=(el.textRun&&el.textRun.content)||''}));return{title:j.title,text:t.replace(/\n$/,''),end:j.body.content[j.body.content.length-1].endIndex}}
+ipcMain.handle('gDocRead',async(e,id)=>{const tk=await token();if(!tk)throw new Error('Click Connect Google first');return docRead(id,tk)});
+ipcMain.handle('gDocWrite',async(e,id,text)=>{const tk=await token();if(!tk)throw new Error('Click Connect Google first');const d=await docRead(id,tk),rq=[];
+ if(d.end>2)rq.push({deleteContentRange:{range:{startIndex:1,endIndex:d.end-1}}});if(text)rq.push({insertText:{location:{index:1},text}});
+ const r=await fetch(`https://docs.googleapis.com/v1/documents/${id}:batchUpdate`,{method:'POST',headers:{Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify({requests:rq})});
+ if(!r.ok)throw new Error(((await r.json()).error||{}).message||'Could not write to the doc');return true});
