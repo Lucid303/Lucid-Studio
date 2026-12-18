@@ -1,5 +1,6 @@
 const{app,BrowserWindow,ipcMain,dialog,session,shell}=require('electron'),path=require('path'),fs=require('fs'),http=require('http');
 let win,lastStamp=0;
+const refocus=()=>{try{win.focus();win.webContents.focus()}catch(e){}};
 const cfgP=()=>path.join(app.getPath('userData'),'config.json');
 const cfg=()=>{try{return JSON.parse(fs.readFileSync(cfgP()))}catch(e){return{}}};
 const setCfg=o=>fs.writeFileSync(cfgP(),JSON.stringify(Object.assign(cfg(),o)));
@@ -23,8 +24,10 @@ ipcMain.on('prompt',(ev,msg,def)=>{let done=false;const pw=new BrowserWindow({wi
  const html=`<body style="font:14px system-ui;padding:14px"><div id=m></div><input id=i style="width:100%;margin:10px 0;padding:6px"><div style="text-align:right"><button id=c>Cancel</button> <button id=o>OK</button></div><script>const{ipcRenderer:r}=require('electron');const q=new URLSearchParams(location.hash.slice(1));m.textContent=q.get('m');i.value=q.get('d');i.focus();i.select();
  const fin=v=>r.send('prompt-done',v);o.onclick=()=>fin(i.value);c.onclick=()=>fin(null);i.onkeydown=e=>{if(e.key=='Enter')fin(i.value);if(e.key=='Escape')fin(null)}<\/script>`;
  pw.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(html)+'#m='+encodeURIComponent(msg||'')+'&d='+encodeURIComponent(def||''));
- const fin=(e,v)=>{if(done)return;done=true;ev.returnValue=v;pw.destroy()};
- ipcMain.once('prompt-done',fin);pw.on('closed',()=>{if(!done){done=true;ipcMain.removeListener('prompt-done',fin);ev.returnValue=null}})});
+ const fin=(e,v)=>{if(done)return;done=true;ev.returnValue=v;pw.destroy();refocus()};
+ ipcMain.once('prompt-done',fin);pw.on('closed',()=>{if(!done){done=true;ipcMain.removeListener('prompt-done',fin);ev.returnValue=null;refocus()}})});
+ipcMain.on('confirm',(ev,t)=>{ev.returnValue=dialog.showMessageBoxSync(win,{type:'question',buttons:['OK','Cancel'],defaultId:0,cancelId:1,message:String(t)})==0;refocus()});
+ipcMain.on('alert',(ev,t)=>{dialog.showMessageBoxSync(win,{buttons:['OK'],message:String(t)});ev.returnValue=null;refocus()});
 
 /* Pinterest: you log in and open the board in a window, then click the blue Collect button; only real pins (links to /pin/) are read */
 ipcMain.handle('pinterest',async(e,url)=>{const w=new BrowserWindow({width:1100,height:850,parent:win,title:'Pinterest - log in, open your board, then click the blue Collect button',webPreferences:{partition:'persist:pin'}});
@@ -35,7 +38,7 @@ ipcMain.handle('pinterest',async(e,url)=>{const w=new BrowserWindow({width:1100,
    if(await w.webContents.executeJavaScript('!!window.__lucidGo').catch(()=>false))break;await new Promise(r=>setTimeout(r,700))}
   const urls=await w.webContents.executeJavaScript(`(async()=>{const s=new Set();let same=0,last=0;for(let i=0;i<80&&same<4&&s.size<300;i++){document.querySelectorAll('a[href*="/pin/"] img').forEach(im=>{const u=im.currentSrc||im.src;if(/i\\.pinimg\\.com/.test(u)&&!/\\/(30x30|60x60|75x75)/.test(u))s.add(u.replace(/\\/\\d+x(\\d+)?(_RS)?\\//,'/736x/'))});window.scrollBy(0,1200);await new Promise(r=>setTimeout(r,900));same=s.size==last?same+1:0;last=s.size}return[...s]})()`);
   const out=[];for(const u of urls){try{const r=await w.webContents.session.fetch(u);out.push('data:'+(r.headers.get('content-type')||'image/jpeg')+';base64,'+Buffer.from(await r.arrayBuffer()).toString('base64'))}catch(x){}}
-  return out}finally{if(!w.isDestroyed())w.destroy()}});
+  return out}finally{if(!w.isDestroyed())w.destroy();refocus()}});
 
 /* Google Docs / Sheets / Slides: downloads the text export using your Google sign-in */
 const gx=url=>{const m=url.match(/\/(document|spreadsheets|presentation)\/d\/([\w-]+)/);if(!m)return null;const k=m[1],id=m[2],g=(url.match(/gid=(\d+)/)||[])[1];
@@ -45,7 +48,7 @@ ipcMain.handle('google',async(e,url)=>{const x=gx(url);if(!x)throw new Error('Th
 
  const get=async()=>{try{const r=await ses.fetch(x.u),t=await r.text();return r.ok&&!/^\s*<(!doctype|html)/i.test(t)?t:null}catch(e){return null}};
  let t=await get();
- if(t===null){const w=new BrowserWindow({width:1000,height:800,parent:win,webPreferences:{partition:'persist:google'}});await w.loadURL(url);await dialog.showMessageBox(w,{message:'Sign in to Google in this window until you can see the file, then click OK.'});w.destroy();t=await get()}
+ if(t===null){const w=new BrowserWindow({width:1000,height:800,parent:win,webPreferences:{partition:'persist:google'}});await w.loadURL(url);await dialog.showMessageBox(w,{message:'Sign in to Google in this window until you can see the file, then click OK.'});w.destroy();refocus();t=await get()}
  if(t===null)throw new Error('Could not open that file. Check that your account can view it.');return{kind:x.kind,text:t.replace(/^\uFEFF/,'').slice(0,60000)}});
 
 /* Google sign-in through your normal browser (Google blocks sign-in inside app windows) */
