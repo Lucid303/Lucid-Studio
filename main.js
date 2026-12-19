@@ -66,18 +66,12 @@ ipcMain.handle('gConnect',(e,id,secret)=>new Promise((res,rej)=>{let ru='';
 
 /* two-way doc sync: read and replace the text of a Google Doc */
 async function docRead(id,tk){const r=await fetch('https://docs.googleapis.com/v1/documents/'+id,{headers:{Authorization:'Bearer '+tk}}),j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||'Could not read the doc');
- let t='';(j.body.content||[]).forEach(b=>((b.paragraph&&b.paragraph.elements)||[]).forEach(el=>{t+=(el.textRun&&el.textRun.content)||''}));return{title:j.title,text:t.replace(/\n$/,''),end:j.body.content[j.body.content.length-1].endIndex}}
+ let full='';const segs=[];(j.body.content||[]).forEach(b=>((b.paragraph&&b.paragraph.elements)||[]).forEach(el=>{if(el.textRun){segs.push({o:full.length,s:el.startIndex,n:el.textRun.content.length});full+=el.textRun.content}}));
+ return{title:j.title,text:full.replace(/\n$/,''),full,segs,rev:j.revisionId}}
 ipcMain.handle('gDocRead',async(e,id)=>{const tk=await token();if(!tk)throw new Error('Click Connect Google first');return docRead(id,tk)});
-ipcMain.handle('gDocWrite',async(e,id,text)=>{const tk=await token();if(!tk)throw new Error('Click Connect Google first');const d=await docRead(id,tk),rq=[];
- if(d.end>2)rq.push({deleteContentRange:{range:{startIndex:1,endIndex:d.end-1}}});if(text)rq.push({insertText:{location:{index:1},text}});
- const r=await fetch(`https://docs.googleapis.com/v1/documents/${id}:batchUpdate`,{method:'POST',headers:{Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify({requests:rq})});
+ipcMain.handle('gDocWrite',async(e,id,text,known)=>{const tk=await token();if(!tk)throw new Error('Click Connect Google first');const d=await docRead(id,tk);
+ const req=require('./docsync').buildRequests(d.full.replace(/\n$/,''),text,d.segs);if(!req.length)return true;
+ const r=await fetch(`https://docs.googleapis.com/v1/documents/${id}:batchUpdate`,{method:'POST',headers:{Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify({requests:req,writeControl:{requiredRevisionId:d.rev}})});
  if(!r.ok)throw new Error(((await r.json()).error||{}).message||'Could not write to the doc');return true});
 
-/* export a board as PNG or PDF (hidden window renders the board's web page) */
-ipcMain.handle('exportBoard',async(e,o)=>{const ext=o.fmt=='pdf'?'pdf':'png';const r=await dialog.showSaveDialog(win,{defaultPath:o.name+'.'+ext,filters:[{name:ext.toUpperCase(),extensions:[ext]}]});if(r.canceled)return false;
- const tmp=path.join(app.getPath('temp'),'lucid-export-'+Date.now()+'.html');fs.writeFileSync(tmp,o.html);
- const w=new BrowserWindow({show:false,width:Math.min(Math.max(o.w,200),8000),height:Math.min(Math.max(o.h,200),8000),useContentSize:true,webPreferences:{offscreen:ext=='png',backgroundThrottling:false}});
- try{await w.loadFile(tmp);await new Promise(res=>setTimeout(res,700));
-  if(ext=='pdf'){fs.writeFileSync(r.filePath,await w.webContents.printToPDF({printBackground:true,pageSize:{width:o.w/96,height:o.h/96},margins:{top:0,bottom:0,left:0,right:0}}))}
-  else{const img=await w.webContents.capturePage();fs.writeFileSync(r.filePath,img.toPNG())}
-  return true}finally{if(!w.isDestroyed())w.destroy();try{fs.unlinkSync(tmp)}catch(x){}}});
+ipcMain.handle('gDisconnect',()=>{setCfg({g:null});tokCache=null;return true});
