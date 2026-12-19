@@ -72,3 +72,12 @@ ipcMain.handle('gDocWrite',async(e,id,text)=>{const tk=await token();if(!tk)thro
  if(d.end>2)rq.push({deleteContentRange:{range:{startIndex:1,endIndex:d.end-1}}});if(text)rq.push({insertText:{location:{index:1},text}});
  const r=await fetch(`https://docs.googleapis.com/v1/documents/${id}:batchUpdate`,{method:'POST',headers:{Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify({requests:rq})});
  if(!r.ok)throw new Error(((await r.json()).error||{}).message||'Could not write to the doc');return true});
+
+/* export a board as PNG or PDF (hidden window renders the board's web page) */
+ipcMain.handle('exportBoard',async(e,o)=>{const ext=o.fmt=='pdf'?'pdf':'png';const r=await dialog.showSaveDialog(win,{defaultPath:o.name+'.'+ext,filters:[{name:ext.toUpperCase(),extensions:[ext]}]});if(r.canceled)return false;
+ const tmp=path.join(app.getPath('temp'),'lucid-export-'+Date.now()+'.html');fs.writeFileSync(tmp,o.html);
+ const w=new BrowserWindow({show:false,width:Math.min(Math.max(o.w,200),8000),height:Math.min(Math.max(o.h,200),8000),useContentSize:true,webPreferences:{offscreen:ext=='png',backgroundThrottling:false}});
+ try{await w.loadFile(tmp);await new Promise(res=>setTimeout(res,700));
+  if(ext=='pdf'){fs.writeFileSync(r.filePath,await w.webContents.printToPDF({printBackground:true,pageSize:{width:o.w/96,height:o.h/96},margins:{top:0,bottom:0,left:0,right:0}}))}
+  else{const img=await w.webContents.capturePage();fs.writeFileSync(r.filePath,img.toPNG())}
+  return true}finally{if(!w.isDestroyed())w.destroy();try{fs.unlinkSync(tmp)}catch(x){}}});
