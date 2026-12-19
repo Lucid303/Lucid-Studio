@@ -4,7 +4,7 @@ const refocus=()=>{try{win.focus();win.webContents.focus()}catch(e){}};
 const cfgP=()=>path.join(app.getPath('userData'),'config.json');
 const cfg=()=>{try{return JSON.parse(fs.readFileSync(cfgP()))}catch(e){return{}}};
 const setCfg=o=>fs.writeFileSync(cfgP(),JSON.stringify(Object.assign(cfg(),o)));
-app.whenReady().then(()=>{win=new BrowserWindow({width:1400,height:900,title:'Lucid Studio',autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.js')}});
+app.whenReady().then(()=>{win=new BrowserWindow({width:1400,height:900,minWidth:900,minHeight:560,title:'Lucid Studio',frame:false,icon:path.join(__dirname,'build','icon.png'),autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.js')}});
  win.webContents.setWindowOpenHandler(({url})=>{shell.openExternal(url);return{action:'deny'}});win.loadFile('renderer/index.html')});
 app.on('window-all-closed',()=>app.quit());
 
@@ -75,3 +75,5 @@ ipcMain.handle('gDocWrite',async(e,id,text,known)=>{const tk=await token();if(!t
  if(!r.ok)throw new Error(((await r.json()).error||{}).message||'Could not write to the doc');return true});
 
 ipcMain.handle('gDisconnect',()=>{setCfg({g:null});tokCache=null;return true});
+
+ipcMain.on('win',(e,c)=>{const w=BrowserWindow.fromWebContents(e.sender);if(!w)return;if(c=='min')w.minimize();else if(c=='max')w.isMaximized()?w.unmaximize():w.maximize();else if(c=='close')w.close()});
