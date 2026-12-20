@@ -27,7 +27,7 @@ html[data-theme] #side{background:var(--side);border-right:1px solid var(--line)
 html[data-theme] #tabs button{background:transparent;color:var(--ink);border:0}html[data-theme] #tabs button:hover{background:var(--line)}html[data-theme] #tabs button.on{background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.2)}
 html[data-theme] button,html[data-theme] select{background:var(--card);color:var(--ink);border:1px solid var(--line)}html[data-theme] button:hover{border-color:var(--acc)}
 html[data-theme] button.on,html[data-theme] #tools button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
-html[data-theme] #view{background:var(--bgimg) center/cover no-repeat,radial-gradient(var(--dot) 1px,transparent 1px) 0 0/24px 24px,var(--paper)}
+html[data-theme] #view{background:var(--bgimg) center/cover no-repeat,var(--paper)}
 html[data-theme] #wsvg{background:var(--bgimg) center/cover no-repeat,radial-gradient(var(--dot) 1px,transparent 1px) 0 0/24px 24px,var(--paper)}
 html[data-theme] .it{background:var(--card);border-color:var(--line);color:var(--ink)}html[data-theme] .it.col,html[data-theme] .it.lane{background:var(--side)}html[data-theme] .it.pc{color:#17202b}
 html[data-theme] .it.head,html[data-theme] .it.bl,html[data-theme] .it.shape{background:transparent}
@@ -48,6 +48,8 @@ html[data-theme] #srch{background:var(--paper);color:var(--ink);border:1px solid
 header{-webkit-app-region:drag;user-select:none}.circ,#drvc,#wcbar,header button,header input{-webkit-app-region:no-drag}#wcbar{display:flex;height:56px;margin-right:-14px}.wc{width:46px;height:56px;border:0!important;border-radius:0;background:transparent!important;display:flex;align-items:center;justify-content:center;padding:0}.wc svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:1.2}.wc:hover{background:rgba(127,127,127,.25)!important}.wc.cl:hover{background:#e81123!important;color:#fff}
 .it .grip{display:none!important}.it.hasgrip .grip{display:flex!important;height:14px;background:rgba(127,127,127,.18)}.badge{position:absolute;top:3px;right:8px;font-size:10px;color:var(--mut);pointer-events:none;z-index:4}
 .ibtn{padding:5px 8px!important;display:flex;align-items:center}.ibtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body.menuopen header{-webkit-app-region:no-drag}#gear{background:var(--comp)!important}#trashb{width:38px;height:38px;border-radius:50%;padding:0!important;justify-content:center}#themec{background:none!important;border-radius:8px}#themec img{width:30px;height:30px;border-radius:8px;display:block}
+#stage{background:radial-gradient(var(--dot) 1px,transparent 1px) -10px -10px/20px 20px}.it{min-width:20px!important;min-height:20px!important}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#17202b;color:#fff;padding:8px 16px;border-radius:99px;font-size:13px;z-index:9999999;opacity:0;pointer-events:none;transition:opacity .2s}#toast.on{opacity:.95}#toast.bad{background:#8a3a1c}
 #tools.tb{display:flex;align-items:center;gap:8px;padding:8px 12px;min-height:46px;flex-wrap:nowrap}.tbl,.tbr{display:flex;gap:6px;align-items:center;flex:none}.tbc{flex:1;display:flex;justify-content:center;min-width:0}#srch{width:260px;max-width:100%}
 #side{display:flex;flex-direction:column}#sidebot{display:flex;justify-content:space-between;align-items:center;padding-top:6px;flex:none}
@@ -69,15 +71,16 @@ const SUN='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" s
 let driveOK=false,driveMsg='No backup drive set';
 const hd=$q('header'),legacy=document.createElement('div');legacy.id='legacy';legacy.style.display='none';[...hd.children].forEach(c=>legacy.append(c));
 const themec=document.createElement('div'),gear=document.createElement('div'),drvc=document.createElement('div'),srch=$q('#srch');
-themec.id='themec';themec.className='circ';themec.title='Click to go to the next color profile (right-click for the list)';gear.id='gear';gear.className='circ';gear.innerHTML=GEAR;gear.title='Settings';drvc.id='drvc';
+themec.id='themec';themec.className='circ';themec.style.width='auto';themec.title='Click to go to the next color profile (right-click for the list)';gear.id='gear';gear.className='circ';gear.innerHTML=GEAR;gear.title='Settings';drvc.id='drvc';
 const title=Object.assign(document.createElement('b'),{className:'logo',textContent:'Lucid Studio'}),sp=Object.assign(document.createElement('span'),{className:'sp'});
 const wc=document.createElement('div');wc.id='wcbar';wc.innerHTML='<button class="wc" data-c="min" title="Minimize"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button><button class="wc" data-c="max" title="Maximize"><svg viewBox="0 0 12 12"><rect x="2.5" y="2.5" width="7" height="7"/></svg></button><button class="wc cl" data-c="close" title="Close"><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>';wc.querySelectorAll('button').forEach(b=>b.onclick=()=>window.api&&api.win&&api.win(b.dataset.c));
-hd.append(themec,title,drvc,gear,sp,wc,legacy);
-window.renderCircles=()=>{const lt=isLightProfile(curProfile());themec.innerHTML=lt?SUN:MOON;themec.style.background=lt?'#6ec3f2':'#4a5568'};
+hd.append(themec,title,gear,drvc,sp,wc,legacy);
+window.renderCircles=()=>{if(!themec.firstChild)themec.innerHTML='<img src="logo.png" alt="">';themec.title='Profile: '+curProfile().n+' (click for the next one, right-click for the list)'};
 function renderDrive(){drvc.innerHTML=driveOK?`<div class="ok" title="${driveMsg}">${CHECK}</div>`:`<span class="pill" title="Click to choose a backup drive">${driveMsg}</span>`;drvc.firstChild.onclick=()=>$q('#drv').click()}
 const stEl=$q('#stat');
 new MutationObserver(()=>{const t=stEl.textContent,bad=stEl.className=='bad';if(/^(Backed up|Backup folder|Drive connected)/.test(t)){driveOK=true;driveMsg=t;renderDrive()}else if(/No backup drive|not reachable|Reconnect|Chrome or Edge/.test(t)){driveOK=false;driveMsg=/No backup/.test(t)?'No backup drive set':t;renderDrive()}else if(t)toastMsg(t,bad)}).observe(stEl,{childList:true,characterData:true,subtree:true});
 renderDrive();
+new MutationObserver(()=>document.body.classList.toggle('menuopen',!!(document.querySelector('#menu')||document.querySelector('.mback')))).observe(document.body,{childList:true});
 themec.onclick=cycleProfile;gear.onclick=()=>openSettings();
 themec.oncontextmenu=e=>{e.preventDefault();profileMenu(e)};
 function profileMenu(e){closeMenu();const m=document.createElement('div');m.id='menu';m.style.cssText='position:fixed;z-index:99999;padding:6px;min-width:190px;left:'+e.clientX+'px;top:'+e.clientY+'px';
@@ -93,7 +96,20 @@ window.colorDialog=(init,cb)=>{const M=modal('Choose a color','380px'),[r0,g0,b0
  pick.oninput=()=>upd(pick.value);hx.oninput=()=>{if(/^#?[0-9a-f]{6}$/i.test(hx.value.trim()))upd('#'+hx.value.trim().replace('#',''))};[R,G,B2].forEach(e=>e.oninput=()=>upd(rgb2hex(R.value,G.value,B2.value)));
  ek('button',{textContent:'Cancel',onclick:M.close},M.foot);ek('button',{textContent:'Use this color',className:'on',onclick:()=>{M.close();cb(cur)}},M.foot)};
 /* ---------- settings ---------- */
-const LOG=[['1.12','New layout (theme circle, gear, backup check), color profiles, mouse-wheel zoom, whole-card dragging, resize from any side or corner, captions, crop, custom colors'],['1.11.1','Free dragging; Shift snaps to grid; Ctrl aligns to other things'],['1.11.0','Shapes, connector styles, zoom, align, groups, PNG and PDF export'],['1.10.1','3D view drawn with a depth buffer'],['1.10.0','World building inside boards, columns hold cards, shortcuts'],['1.9.0','Blueprint image overlay, Space Planner DXF import'],['1.8.0','Trash, breadcrumbs, rich text documents, maps, export web page'],['1.7.0','To-do, table, sketch, sub-board, lines, undo and redo, search'],['1.6.x','Sidebar tabs, + menu, floors, roofs, DXF, dark mode'],['1.5.0','Board selection box, right-drag pan, Pinterest fix'],['1.3 - 1.4','Google sync, GitHub build, furniture'],['1.0 - 1.2','Boards, floor plans, backup drive, desktop app']];
+const LOG=[['1.12.2',['Versions tab lists every update with its changes','Clicking anywhere (even the top bar) closes the profile list and settings','Gear button uses the profile color; trash button matches the + button','The logo is now the profile switcher, with a lucid-dreaming night-sky design; gear and backup check swapped','Dots in the board background are attached to the board (they no longer slide when you scroll) and line up with Shift-snapping','Cards can be as small as one grid square (20 px)','Shrinking a card past its minimum from the left or top no longer drags it along','Ctrl+F (or Enter) in the search box jumps the camera to the next match','Every card type can be recolored from the right-click menu','Shared tag library for entries; right-click a tag to delete it','Fixed cards sticking out of a column']],
+['1.12.1',['Borderless window with minimize, maximize and close buttons','Color profiles are the modes (Light and Dark are profiles); click the top-left circle to cycle','Backup indicator pill / green check, settings gear','Undo, redo and trash icons','Cards have no top bar (only tables, to-dos, documents, sketches, audio, video, maps, links, color cards)','App logo for the taskbar','Google Doc sync keeps formatting, tables and images']],
+['1.12.0',['Layout rework, color profiles, settings window','Mouse-wheel zoom, no scroll bars, right-click empty space menu','Drag cards by the body, resize from any side or corner (Shift snaps, Ctrl aligns)','Captions, crop images, hex/RGB colors']],
+['1.11.1',['Free dragging; Shift snaps to a grid; Ctrl aligns to other things; lines follow cards while dragging']],
+['1.11.0',['Shapes, elbow and curved connectors, zoom, align and distribute, groups, PNG and PDF export']],
+['1.10.1',['3D view drawn with a depth buffer','Fixed a crash while dragging blueprint images']],
+['1.10.0',['World building inside boards (entries, typed connections, timeline)','Columns hold cards','Keyboard shortcuts, Delete and Backspace','Furniture dropdown and select/rotate/resize tool']],
+['1.9.0',['Blueprint image overlay with opacity, move and scale','Space Planner DXF import']],
+['1.8.0',['Trash, breadcrumbs, rich text documents, map cards, export as web page']],
+['1.7.0',['To-do, table, sketch, sub-board cards; lines; undo and redo; search; draggable tabs']],
+['1.6.x',['Sidebar tabs, + menu, floors, roofs, DXF import, dark mode']],
+['1.5.0',['Selection box, right-drag pan, Pinterest import fix']],
+['1.3 - 1.4',['Google sync, GitHub build, furniture']],
+['1.0 - 1.2',['Boards, floor plans, backup drive, desktop app']]];
 const HELP=['Right-click empty space on a board to add anything. Right-click a card, a line or a tab for more options.','Mouse wheel zooms. Right-drag (or middle-drag) pans. Drag on empty space to select several cards.','Drag any card by its body. Click text first to type in it; once you are typing, dragging selects text.','Hold Shift while dragging or resizing to snap to a grid. Hold Ctrl to line up with other cards.','Corner handles resize in proportion. Side handles stretch.','Ctrl+C, X, V, D copy, cut, paste, duplicate. Ctrl+G groups. Ctrl+Z undo. Ctrl+F searches. Delete removes.','Backup: click the backup pill next to the title (or open the gear), then choose a folder on your flash drive.','Google: Settings > Accounts > Connect Google (needs the one-time Google Cloud setup in the README).'];
 window.openSettings=tab=>{const M=modal('Settings','720px'),tabs=ek('div',{className:'stabs'},M.box);M.box.insertBefore(tabs,M.body);const P={};
  const secs=[['Backup','backup'],['Accounts','acc'],['Color profiles','prof'],['Versions','ver'],['Instructions','help']];
@@ -112,7 +128,7 @@ window.openSettings=tab=>{const M=modal('Settings','720px'),tabs=ek('div',{class
    const r3=ek('div',{className:'row'},b);ek('button',{textContent:p.img?'Change background image':'Add background image',onclick:()=>{const f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=()=>{const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);p.img=c.toDataURL('image/jpeg',.8);save();applyTheme();show('prof')};im.src=rd.result};rd.readAsDataURL(f.files[0])};f.click()}},r3);
    if(p.img)ek('button',{textContent:'Remove image',onclick:()=>{delete p.img;save();applyTheme();show('prof')}},r3)});
   ek('button',{textContent:'Add a profile',onclick:()=>{L.push({n:'Profile '+(L.length+1),main:'#34495e',comp:'#e67e22',acc:'#3498db'});save();show('prof')}},M.body)};
- P.ver=()=>{const s=ek('div',{className:'sec'},M.body);s.innerHTML='<b>What changed in each version</b>'+LOG.map(([v,t])=>`<div class="row"><b style="margin:0;min-width:70px">v${v}</b><span>${t}</span></div>`).join('')};
+ P.ver=()=>{const s=ek('div',{className:'sec'},M.body);s.innerHTML='<b>What changed in each version</b>'+LOG.map(([v,t])=>`<div style="margin:10px 0"><b style="margin:0">v${v}</b><ul style="margin:4px 0 0;padding-left:20px">${t.map(x=>'<li>'+x+'</li>').join('')}</ul></div>`).join('')};
  P.help=()=>{const s=ek('div',{className:'sec'},M.body);s.innerHTML='<b>How to do things</b>'+HELP.map(t=>`<div class="row">\u2022 ${t}</div>`).join('')};
  show(tab||'backup')};
 const _gc=window.gConnect;window.gConnect=async function(){await _gc();if(/Google connected/.test(stEl.textContent))localStorage.setItem('lucid-google','1')};
@@ -178,10 +194,10 @@ function startResize(e,it,d,h){if(e.button!=0)return;e.stopPropagation();e.preve
  const r0={x:it.x,y:it.y,w:it.w,h:it.h},px=e.clientX/bz,py=e.clientY/bz,ar=r0.w/r0.h,cor=h.length==2,E=h.includes('e'),Wd=h.includes('w'),N=h.includes('n'),Sx=h.includes('s'),others=B().items.filter(o=>o!=it);
  el.onpointermove=ev=>{clearGuides();const dx=ev.clientX/bz-px,dy=ev.clientY/bz-py;let x=r0.x,y=r0.y,w=r0.w,hh=r0.h,gx=null,gy=null;
   const snapV=(edge,axis)=>{if(ev.shiftKey)return Math.round(edge/GRID)*GRID;if(ev.ctrlKey||ev.metaKey){const thr=8/bz;let best=null;others.forEach(o=>(axis=='x'?[o.x,o.x+o.w/2,o.x+o.w]:[o.y,o.y+o.h/2,o.y+o.h]).forEach(c=>{if(Math.abs(c-edge)<thr&&(best===null||Math.abs(c-edge)<Math.abs(best-edge)))best=c}));if(best!==null){if(axis=='x')gx=best;else gy=best;return best}}return edge};
-  if(cor){const sx=E?(r0.w+dx)/r0.w:(r0.w-dx)/r0.w,sy=Sx?(r0.h+dy)/r0.h:(r0.h-dy)/r0.h;let s=Math.abs(sx-1)>=Math.abs(sy-1)?sx:sy;s=Math.max(s,60/r0.w,40/r0.h);w=r0.w*s;if(Wd)x=r0.x+r0.w-w;
-   if(E){w=snapV(x+w,'x')-x}else{const T=snapV(x,'x');w+=x-T;x=T}w=Math.max(60,w);hh=w/ar;if(Wd)x=Math.min(x,r0.x+r0.w-w);if(N)y=r0.y+r0.h-hh}
+  if(cor){const sx=E?(r0.w+dx)/r0.w:(r0.w-dx)/r0.w,sy=Sx?(r0.h+dy)/r0.h:(r0.h-dy)/r0.h;let s=Math.abs(sx-1)>=Math.abs(sy-1)?sx:sy;s=Math.max(s,20/r0.w,20/r0.h);w=r0.w*s;if(Wd)x=r0.x+r0.w-w;
+   if(E){w=snapV(x+w,'x')-x}else{const T=snapV(x,'x');w+=x-T;x=T}w=Math.max(20,w);hh=w/ar;if(Wd)x=Math.min(x,r0.x+r0.w-w);if(N)y=r0.y+r0.h-hh}
   else{if(E){w=r0.w+dx;w=snapV(x+w,'x')-x}if(Wd){const nx=snapV(r0.x+dx,'x');w=r0.x+r0.w-nx;x=nx}if(Sx){hh=r0.h+dy;hh=snapV(y+hh,'y')-y}if(N){const ny=snapV(r0.y+dy,'y');hh=r0.y+r0.h-ny;y=ny}
-   if(w<60){if(Wd)x-=60-w;w=60}if(hh<40){if(N)y-=40-hh;hh=40}}
+   if(w<20){if(Wd)x=r0.x+r0.w-20;w=20}if(hh<20){if(N)y=r0.y+r0.h-20;hh=20}}
   it.x=Math.round(x);it.y=Math.round(y);it.w=Math.round(w);it.h=Math.round(hh);applyGeom(it);drawLines();if(gx!==null||gy!==null)showGuides(gx,gy)};
  el.onpointerup=()=>{el.onpointermove=null;el.onpointerup=null;clearGuides();relayoutAll();save()}}
 const isEd=t=>t&&(t.tagName=='TEXTAREA'||(t.tagName=='INPUT'&&!/^(color|checkbox|range|file|button)$/.test(t.type))||t.isContentEditable);
@@ -197,7 +213,10 @@ window.ctxItem=function(it,d,e){const T=msel.has(it)?[...msel]:[it],n=T.length>1
  items.push({t:'Duplicate'+n,f:()=>{T.forEach(o=>{const c=JSON.parse(JSON.stringify(o));c.id=uid();c.x+=30;c.y+=30;delete c.gdoc;delete c.last;B().items.push(c);$q('#stage').append(mk(c))});save()}},
   {t:'Delete'+n,f:()=>{trashAdd(T);B().items=B().items.filter(i=>!T.includes(i));T.forEach(o=>{const el=cardEl(o);if(el)el.remove()});msel.clear();sel=null;relayoutAll();save()}},{sep:1},
   {t:'Bring to front',f:()=>{if(it.t!='col'&&it.t!='lane')d.style.zIndex=++Z}},{t:'Send to back',f:()=>{d.style.zIndex=0}});
- if(['note','col','todo','doc','comment','lane','table'].includes(it.t))items.push({sep:1},{t:'Color',sub:colorSub(it.c,[...COLN,['No color','']],c=>{it.c=c;d.style.background=c;d.classList.toggle('pc',!!c);save()})});
+ if(it.t=='head')items.push({sep:1},{t:'Text color',sub:colorSub(it.tc,[['Default',''],...BORDERS],c=>{it.tc=c;rebuild(it)})});
+ else if(it.t=='bl')items.push({sep:1},{t:'Tile color',sub:colorSub(it.c,[['Automatic',''],...COLN.slice(0,5),['Strong blue','#1f4fd8'],['Strong green','#2e8b57'],['Strong red','#c0392b']],c=>{it.c=c;rebuild(it)})});
+ else if(it.t!='shape'){items.push({sep:1},{t:it.t=='entry'?'Card color':'Color',sub:colorSub(it.c,[...COLN,['No color','']],c=>{it.c=c;d.style.background=c;d.classList.toggle('pc',!!c);save()})});
+  if(it.t=='entry')items.push({t:'Avatar color',sub:colorSub(it.color,[['Automatic',''],...FILLS.slice(2,12)],c=>{it.color=c;rebuild(it)})})}
  if(it.t=='note')items.push({t:it.gdoc?'Change linked Google Doc':'Link to a Google Doc',f:()=>linkDoc(it,{})});
  if(it.t=='table')items.push({sep:1},{t:'Remove last row',f:()=>{if(it.rows.length>1){it.rows.pop();save();rebuild(it)}}},{t:'Remove last column',f:()=>{if(it.rows[0].length>1){it.rows.forEach(r=>r.pop());save();rebuild(it)}}});
  if(it.t=='draw')items.push({sep:1},{t:'Clear sketch',f:()=>{it.src='';save();rebuild(it)}});
@@ -216,6 +235,17 @@ window.cropDialog=function(it){const M=modal('Crop image','640px'),im=new Image(
   cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);st=pt(e)};cv.onpointermove=e=>{if(!st)return;const p=pt(e);let w=p[0]-st[0],h=p[1]-st[1];if(ratio){h=Math.sign(h||1)*Math.abs(w)/ratio}s={x:Math.min(st[0],st[0]+w),y:Math.min(st[1],st[1]+h),w:Math.abs(w),h:Math.abs(h)};s.x=clamp0(s.x,cw);s.y=clamp0(s.y,ch);s.w=Math.min(s.w,cw-s.x);s.h=Math.min(s.h,ch-s.y);paint()};cv.onpointerup=()=>{st=null};
   const bar=ek('div',{className:'row'},M.body);bar.style.justifyContent='center';[['Free',0],['1:1',1],['4:3',4/3],['16:9',16/9],['3:4',3/4]].forEach(([n,r])=>ek('button',{textContent:n,onclick:()=>{ratio=r}},bar));ek('button',{textContent:'Reset',onclick:()=>{s={x:0,y:0,w:cw,h:ch};paint()}},bar);
   ek('button',{textContent:'Cancel',onclick:M.close},M.foot);ek('button',{className:'on',textContent:'Crop',onclick:()=>{if(s.w<5||s.h<5)return;const k=1/sc,c=document.createElement('canvas');c.width=Math.round(s.w*k);c.height=Math.round(s.h*k);c.getContext('2d').drawImage(im,s.x*k,s.y*k,s.w*k,s.h*k,0,0,c.width,c.height);it.src=c.toDataURL('image/jpeg',.92);it.ar=c.height/c.width;it.h=Math.round(it.w*it.ar)+20;rebuild(it);relayoutAll();save();M.close()}},M.foot)};im.src=it.src};
+/* search: Ctrl+F or Enter again jumps to the next match */
+let mi=-1;
+function matches(){const q=(srch.value||'').toLowerCase();if(!q)return[];return B().items.filter(it=>JSON.stringify(it,(k,v)=>k=='src'?undefined:v).toLowerCase().includes(q))}
+window.searchNext=function(back){const L=matches();if(!L.length){toastMsg('No matches');return}mi=(mi+(back?-1:1)+L.length)%L.length;const it=L[mi],v=$q('#view');clearSel();msel.add(it);sel=it;const el=cardEl(it);if(el)el.classList.add('sel');
+ v.scrollLeft=Math.max(0,(it.x+it.w/2)*bz-v.clientWidth/2);v.scrollTop=Math.max(0,(it.y+it.h/2)*bz-v.clientHeight/2);toastMsg('Match '+(mi+1)+' of '+L.length)};
+srch.addEventListener('input',()=>{mi=-1});
+srch.addEventListener('keydown',e=>{if(e.key=='Enter'){e.preventDefault();searchNext(e.shiftKey)}});
+window.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='f'&&document.activeElement===srch&&srch.value){e.preventDefault();e.stopImmediatePropagation();searchNext(e.shiftKey)}},true);
+/* tag library shared by every entry */
+window.tagLib=()=>{const del=new Set(S.tagDel||[]),all=new Set([...WTAGS,...(S.tagLib||[])]);S.boards.forEach(b=>(b.items||[]).forEach(i=>(i.tags||[]).forEach(t=>all.add(t))));return[...all].filter(t=>!del.has(t))};
+window.tagMenu=(e,tag,it)=>showMenu(e.clientX,e.clientY,[{t:'Delete the tag "'+tag+'" everywhere',f:()=>{S.tagLib=(S.tagLib||[]).filter(t=>t!=tag);S.tagDel=[...new Set([...(S.tagDel||[]),tag])];S.boards.forEach(b=>(b.items||[]).forEach(i=>{if(i.tags)i.tags=i.tags.filter(t=>t!=tag)}));save();show();if(it)openEntry(it)}}]);
 /* start */
 applyTheme();renderCircles();show();
 })();
