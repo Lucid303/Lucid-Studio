@@ -3,5 +3,5 @@ where node >nul 2>nul || (echo Install Node.js LTS from https://nodejs.org first
 call npm install
 call npm run dist
 echo.
-echo Done. Your app is dist\Lucid-Studio-v1.12.2.exe - copy it anywhere, no install needed.
+echo Done. Your app is dist\Lucid-Studio-v1.12.3.exe - copy it anywhere, no install needed.
 pause

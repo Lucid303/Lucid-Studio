@@ -193,7 +193,7 @@ html[data-theme=dark] #c2{filter:invert(.92) hue-rotate(180deg)}html[data-theme=
 /* ---------- More card types (from the Milanote screenshot) ---------- */
 const ek=(tag,o,p)=>{const e=document.createElement(tag);Object.assign(e,o||{});if(p)p.append(e);return e};
 const COLN=[['Yellow','#fff6b8'],['Pink','#f4c2d7'],['Blue','#cfe6f7'],['Green','#d6efd2'],['Purple','#e0d4f5'],['White','#ffffff']];
-addEventListener('DOMContentLoaded',()=>Object.assign(SIZE,{comment:[220,140],todo:[250,220],head:[340,56],table:[380,170],color:[170,150],bl:[150,160],doc:[330,380],draw:[320,230],file:[250,92],audio:[320,92],video:[380,260],map:[340,120],entry:[190,165],shape:[150,100]}));
+addEventListener('DOMContentLoaded',()=>Object.assign(SIZE,{comment:[220,140],todo:[250,220],head:[340,56],table:[380,170],color:[170,150],bl:[150,160],doc:[330,380],draw:[320,230],file:[250,92],audio:[320,92],video:[380,260],map:[340,120],entry:[130,118],shape:[150,100]}));
 function rebuild(it){const el=document.querySelector('.it[data-id="'+it.id+'"]');if(el)el.replaceWith(mk(it));drawLines()}
 function mkExtra(it,d,g){const t=it.t;if(it.c&&t!='shape'&&t!='bl'&&t!='head'){d.style.background=it.c;d.classList.add('pc')}
  d.addEventListener('pointerdown',e=>{if(e.button!=0||lineSt)return;const tg=e.target;if(/INPUT|TEXTAREA|BUTTON|SELECT|CANVAS|IFRAME|VIDEO|AUDIO/.test(tg.tagName)||tg.isContentEditable||tg.closest('.grip'))return;selectCard(it,d,e.shiftKey||e.ctrlKey||e.metaKey)});
@@ -201,8 +201,10 @@ function mkExtra(it,d,g){const t=it.t;if(it.c&&t!='shape'&&t!='bl'&&t!='head'){d
   const tx=ek('div',{className:'stext',textContent:it.text||''},d);tx.style.color=lum(it.c)<140?'#fff':'#17202b';
   tx.ondblclick=()=>{tx.contentEditable='true';tx.focus();const rg=document.createRange();rg.selectNodeContents(tx);const sl=getSelection();sl.removeAllRanges();sl.addRange(rg)};tx.onblur=()=>{tx.contentEditable='false'};tx.oninput=()=>{it.text=tx.innerText;save()};
   d.addEventListener('pointerdown',e=>{if(e.button!=0||tx.isContentEditable||e.target.closest('.grip'))return;const rc=d.getBoundingClientRect();if(e.clientX>rc.right-18&&e.clientY>rc.bottom-18)return;g.onpointerdown(e)})}
- if(t=='entry'){d.classList.add('entry');it.tags=it.tags||[];it.fields=it.fields||{};const av=ek('div',{className:'eav',textContent:it.img?'':(it.name||'?')[0].toUpperCase()},d);av.style.background=it.img?'url('+it.img+') center/cover':(it.color||kc(it.kind||''));
-  ek('div',{className:'ename',textContent:it.name||''},d);ek('div',{className:'ekind',textContent:it.kind||''},d);if(it.tags.length)ek('div',{className:'etags',textContent:it.tags.join(', ')},d);d.ondblclick=e=>{if(!e.target.closest('.grip'))openEntry(it)}}
+ if(t=='entry'){d.classList.add('entry');it.tags=it.tags||[];it.fields=it.fields||{};const sc=Math.max(.35,Math.min(it.w/130,it.h/118)),px=v=>Math.round(v*sc)+'px',av=ek('div',{className:'eav',textContent:it.img?'':(it.name||'?')[0].toUpperCase()},d);
+  av.style.cssText+=';width:'+px(56)+';height:'+px(56)+';font-size:'+px(24)+';margin-top:'+px(8);av.style.background=it.img?'url('+it.img+') center/cover':(it.color||kc(it.kind||''));
+  const nm=ek('div',{className:'ename',textContent:it.name||''},d);nm.style.fontSize=px(13);const kd=ek('div',{className:'ekind',textContent:it.kind||''},d);kd.style.fontSize=px(11);if(it.tags.length){const tg=ek('div',{className:'etags',textContent:it.tags.join(', ')},d);tg.style.fontSize=px(10)}
+  d.ondblclick=e=>{openEntry(it)}}
  if(t=='comment'){g.textContent='Comment';const x=ek('textarea',{value:it.text||'',placeholder:'Write a comment'},d);x.oninput=()=>{it.text=x.value;save()}}
  if(t=='head'){const x=ek('input',{value:it.text||'',placeholder:'Heading'},d);x.style.cssText='font-size:26px;font-weight:700;flex:1;color:'+(it.tc||'inherit');x.oninput=()=>{it.text=x.value;save()}}
  if(t=='doc'){const a=ek('input',{value:it.title||'',placeholder:'Document title'},d);a.style.fontWeight='700';a.oninput=()=>{it.title=a.value;save()};
@@ -403,11 +405,11 @@ function timelineView(){const b=B();let p=document.getElementById('tlpanel');if(
  p.innerHTML='<button id="tlx" style="float:right">Close</button><b>Timeline</b><div style="color:var(--mut);margin:6px 0">Entries with a When field, in order.</div>'+(L.length?L.map((o,i)=>`<div class="wi" data-i="${i}"><b>${esc(o.x.fields.When)}</b> ${esc(o.x.name)} <small>${esc(o.x.kind||'')}</small></div>`).join(''):'<div>Add a field called When to an entry (events have one) and it appears here.</div>');
  p.querySelector('#tlx').onclick=()=>p.remove();p.querySelectorAll('[data-i]').forEach(r=>r.onclick=()=>{const it=L[+r.dataset.i].x;clearSel();msel.add(it);sel=it;const el=cardEl(it);if(el)el.classList.add('sel');const v=document.getElementById('view');v.scrollTo(Math.max(0,it.x-120),Math.max(0,it.y-120))})}
 function openEntry(it){let p=document.getElementById('epanel');if(!p)p=ek('aside',{id:'epanel'},document.getElementById('main'));const b=B();it.fields=it.fields||{};it.tags=it.tags||[];
- const kinds=[...new Set(['character','place','kingdom','item','event',...b.items.filter(x=>x.t=='entry'&&x.kind).map(x=>x.kind)])],tpl=[...new Set([...(WF[String(it.kind||'').toLowerCase()]||[]),...Object.keys(it.fields)])],
+ const kinds=kindLib(),tpl=[...new Set([...(WF[String(it.kind||'').toLowerCase()]||[]),...Object.keys(it.fields)])],
   others=b.items.filter(x=>x!=it&&x.t!='col'),lab=x=>String(x.t=='entry'?x.name:(x.text||x.title||x.name||x.t)).slice(0,32)||x.t,tags=tagLib(),
   links=(b.lines||[]).map((l,i)=>({l,i})).filter(o=>o.l.a==it.id||o.l.b==it.id);
  p.innerHTML=`<button id="ex" style="float:right">Close</button><label style="font-size:12px;float:right;margin:6px 8px"><input type="checkbox" id="exh" ${wHide?'checked':''} style="width:auto;margin:0 4px 0 0">Hide secrets</label><b>Entry</b>
- <label>Name<input id="en" value="${esc(it.name||'')}"></label><label>Type (type anything)<input id="ek" list="ekl" value="${esc(it.kind||'')}"></label><datalist id="ekl">${kinds.map(k=>`<option>${esc(k)}</option>`).join('')}</datalist>
+ <label>Name<input id="en" value="${esc(it.name||'')}"></label><div>Type</div><div>${kinds.map(k=>`<span class="chip ${it.kind==k?'on':''}" data-k="${esc(k)}">${esc(k)}</span>`).join('')}</div><input id="ek" placeholder="New type, press Enter" style="margin-top:6px">
  <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px"><button id="ei">${it.img?'Change picture':'Add picture'}</button><label style="margin:0;font-size:12px">Color <input id="ec" type="color" value="${/^#/.test(it.color||'')?it.color:'#7d3c98'}" style="width:40px;padding:0;margin:0"></label><button id="ecr">Auto color</button></div>
  ${it.img?`<img src="${it.img}" style="width:100%;border-radius:6px;margin-bottom:6px">`:''}
  ${tpl.map(k=>`<label>${esc(k)}<input data-f="${esc(k)}" value="${esc(it.fields[k]||'')}"></label>`).join('')}
@@ -419,7 +421,7 @@ function openEntry(it){let p=document.getElementById('epanel');if(!p)p=ek('aside
  <select id="elt" style="margin-top:8px"><option value="">Connect to...</option>${others.map(x=>`<option value="${x.id}">${esc(lab(x))} (${x.t=='entry'?esc(x.kind||'entry'):x.t})</option>`).join('')}</select><input id="elr" placeholder="How are they connected? Type anything"><button id="ela">Add connection</button>`;
  const q=s=>p.querySelector(s),ref=()=>{save();rebuild(it);const el=cardEl(it);if(el&&msel.has(it))el.classList.add('sel')},re=()=>{ref();openEntry(it)};
  q('#ex').onclick=()=>p.remove();q('#exh').onchange=v=>{wHide=v.target.checked;openEntry(it)};
- q('#en').oninput=v=>{it.name=v.target.value;ref()};q('#ek').oninput=v=>{it.kind=v.target.value;ref()};q('#ek').onchange=()=>openEntry(it);q('#eb').oninput=v=>{it.bio=v.target.value;save()};const sc=q('#es');if(sc)sc.oninput=v=>{it.secret=v.target.value;save()};
+ q('#en').oninput=v=>{it.name=v.target.value;ref()};q('#ek').onkeydown=v=>{if(v.key=='Enter'&&v.target.value.trim()){const k=v.target.value.trim();S.kindLib=S.kindLib||[];if(!S.kindLib.includes(k))S.kindLib.push(k);S.kindDel=(S.kindDel||[]).filter(x=>x!=k);it.kind=k;re()}};p.querySelectorAll('[data-k]').forEach(c=>{c.onclick=()=>{it.kind=c.dataset.k;re()};c.oncontextmenu=e=>{e.preventDefault();kindMenu(e,c.dataset.k,it)}});q('#eb').oninput=v=>{it.bio=v.target.value;save()};const sc=q('#es');if(sc)sc.oninput=v=>{it.secret=v.target.value;save()};
  q('#ec').oninput=v=>{it.color=v.target.value;ref()};q('#ecr').onclick=()=>{delete it.color;re()};
  p.querySelectorAll('[data-f]').forEach(i=>i.oninput=()=>{it.fields[i.dataset.f]=i.value;save()});
  q('#efa').onclick=()=>{const n=q('#efn').value.trim();if(n&&!(n in it.fields)){it.fields[n]='';save();openEntry(it)}};
