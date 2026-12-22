@@ -153,8 +153,8 @@ function d3(){const c=$('#c3');if(!c||c.offsetParent===null)return;fit(c);const 
  LV.forEach((lv,li)=>{const o=li*2.8,st0=F.length;OY=o;if(li)F.push({p:[[a0-.3,o,b0-.3],[a1+.3,o,b0-.3],[a1+.3,o,b1+.3],[a0-.3,o,b1+.3]],n:[0,1,0],col:[190,196,188],al:1});
   lv.walls.forEach(w=>{if(w.k=='w')box(w.a,w.b,0,2.6,[232,228,218],1);else if(w.k=='d'){box(w.a,w.b,2.1,2.6,[232,228,218],1);box(w.a,w.b,0,.03,[201,138,43],1)}else{box(w.a,w.b,0,.9,[232,228,218],1);box(w.a,w.b,2.1,2.6,[232,228,218],1);box(w.a,w.b,.9,2.1,[110,170,225],.35)}});
   (lv.polys||[]).forEach(q=>polyFaces(F,q,o));
-  (lv.furn||[]).forEach(f=>{const x0=f.x-f.w/2,x1=f.x+f.w/2,z0=f.y-f.d/2,z1=f.y+f.d/2,c=f.k=='Stairs'?[190,160,120]:[212,184,140],P4=[[x0,z0],[x1,z0],[x1,z1],[x0,z1]].map(pq=>rotPt(pq,f)),N4=[[0,0,-1],[1,0,0],[0,0,1],[-1,0,0]].map(nv=>{const ra=(f.r||0)*Math.PI/180,rc=Math.cos(ra),rs=Math.sin(ra);return[nv[0]*rc-nv[2]*rs,0,nv[0]*rs+nv[2]*rc]});
-   for(let i=0;i<4;i++){const q=P4[i],r=P4[(i+1)%4];F.push({p:[[q[0],o,q[1]],[r[0],o,r[1]],[r[0],o+f.h,r[1]],[q[0],o+f.h,q[1]]],n:N4[i],col:c,al:1})}F.push({p:P4.map(q=>[q[0],o+f.h,q[1]]),n:[0,1,0],col:c,al:1})});for(let i=st0;i<F.length;i++)F[i].al*=(lv.op==null?1:lv.op);});
+  (lv.furn||[]).forEach(f=>{const oo=o+(f.z||0);const x0=f.x-f.w/2,x1=f.x+f.w/2,z0=f.y-f.d/2,z1=f.y+f.d/2,c=f.k=='Stairs'?[190,160,120]:[212,184,140],P4=[[x0,z0],[x1,z0],[x1,z1],[x0,z1]].map(pq=>rotPt(pq,f)),N4=[[0,0,-1],[1,0,0],[0,0,1],[-1,0,0]].map(nv=>{const ra=(f.r||0)*Math.PI/180,rc=Math.cos(ra),rs=Math.sin(ra);return[nv[0]*rc-nv[2]*rs,0,nv[0]*rs+nv[2]*rc]});
+   for(let i=0;i<4;i++){const q=P4[i],r=P4[(i+1)%4];F.push({p:[[q[0],oo,q[1]],[r[0],oo,r[1]],[r[0],oo+f.h,r[1]],[q[0],oo+f.h,q[1]]],n:N4[i],col:c,al:1})}F.push({p:P4.map(q=>[q[0],oo+f.h,q[1]]),n:[0,1,0],col:c,al:1})});for(let i=st0;i<F.length;i++)F[i].al*=(lv.op==null?1:lv.op);});
  OY=0;
  if(roof!='none'){const yt=(LV.length-1)*2.8+2.6,x0=a0-.4,x1=a1+.4,z0=b0-.4,z1=b1+.4,zc=(z0+z1)/2,rc=[158,92,72];
   if(roof=='flat'){const t=.2,Q=[[x0,z0],[x1,z0],[x1,z1],[x0,z1]],NN=[[0,0,-1],[1,0,0],[0,0,1],[-1,0,0]];for(let i=0;i<4;i++){const q=Q[i],r=Q[(i+1)%4];F.push({p:[[q[0],yt,q[1]],[r[0],yt,r[1]],[r[0],yt+t,r[1]],[q[0],yt+t,q[1]]],n:NN[i],col:rc,al:1})}F.push({p:Q.map(q=>[q[0],yt+t,q[1]]),n:[0,1,0],col:rc,al:1})}
@@ -165,4 +165,4 @@ function d3(){const c=$('#c3');if(!c||c.offsetParent===null)return;fit(c);const 
  F.forEach(q=>{const br=.62+.38*Math.max(0,(q.n[0]*L[0]+q.n[1]*L[1]+q.n[2]*L[2])/ln);g.fillStyle=`rgba(${q.col.map(v=>Math.round(v*br)).join(',')},${q.al})`;g.strokeStyle='rgba(23,32,43,.35)';g.lineWidth=1;g.beginPath();q.q.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fill();g.stroke()})}
 show();
 </script>
-<script src="ui2.js"></script></body></html>
+<script src="ui2.js"></script><script src="v113.js"></script></body></html>
