@@ -77,3 +77,28 @@ ipcMain.handle('gDocWrite',async(e,id,text,known)=>{const tk=await token();if(!t
 ipcMain.handle('gDisconnect',()=>{setCfg({g:null});tokCache=null;return true});
 
 ipcMain.on('win',(e,c)=>{const w=BrowserWindow.fromWebContents(e.sender);if(!w)return;if(c=='min')w.minimize();else if(c=='max')w.isMaximized()?w.unmaximize():w.maximize();else if(c=='close')w.close()});
+
+/* PNG and PDF export of a board: the board page is rendered in a hidden window, then saved */
+ipcMain.handle('exportBoard',async(e,o)=>{
+ const {html,w,h,fmt,name}=o||{};
+ const r=await dialog.showSaveDialog(win,{defaultPath:(name||'board')+'.'+fmt,filters:[fmt=='pdf'?{name:'PDF',extensions:['pdf']}:{name:'PNG image',extensions:['png']}]});
+ if(r.canceled||!r.filePath)return false;
+ const tmp=path.join(app.getPath('temp'),'lucid-export-'+Date.now()+'.html');
+ fs.writeFileSync(tmp,html,'utf8');
+ const ew=new BrowserWindow({show:false,width:Math.max(200,Math.ceil(w)),height:Math.max(200,Math.ceil(h)),webPreferences:{offscreen:false,contextIsolation:true,sandbox:true}});
+ try{
+  await ew.loadFile(tmp);
+  await new Promise(res=>setTimeout(res,400));
+  if(fmt=='pdf'){
+   const buf=await ew.webContents.printToPDF({printBackground:true,margins:{top:0,bottom:0,left:0,right:0},pageSize:{width:Math.ceil(w*25400/96),height:Math.ceil(h*25400/96)}});
+   fs.writeFileSync(r.filePath,buf);
+  }else{
+   const img=await ew.webContents.capturePage({x:0,y:0,width:Math.ceil(w),height:Math.ceil(h)});
+   fs.writeFileSync(r.filePath,img.toPNG());
+  }
+  return true;
+ }finally{
+  if(!ew.isDestroyed())ew.destroy();
+  try{fs.unlinkSync(tmp)}catch(x){}
+ }
+});
