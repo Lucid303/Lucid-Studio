@@ -169,20 +169,36 @@
    const cur=B()&&B().id;const n=LAY[layout].n;const ids=[cur];S.boards.forEach(b=>{if(ids.length<n&&b.id!=cur)ids.push(b.id)});
    SP.ids=ids;SP.active=0;SP.cf=SP.rf=null;SP.on=true;document.body.classList.add('split');
   }else{const n=LAY[layout].n;SP.ids=(SP.ids||[]).slice(0,n);if(SP.ids.length<n){S.boards.forEach(b=>{if(SP.ids.length<n&&!SP.ids.includes(b.id))SP.ids.push(b.id)})}SP.cf=SP.rf=null;SP.active=Math.min(SP.active,n-1)}
-  SP.layout=layout;render();setActive(SP.active)}
+  SP.layout=layout;render();setActive(SP.active);try{tabs()}catch(e){}}
  function off(){
   SP.on=false;document.body.classList.remove('split');const id=SP.ids[SP.active]||SP.ids.find(Boolean);
   panes.forEach(p=>p.el.remove());panes.length=0;
   if(id){const k=S.boards.findIndex(b=>b.id==id);if(k>=0)S.cur=k}
-  sb.classList.remove('on');store();_show()}
+  sb.classList.remove('on');store();_show();try{tabs()}catch(e){}}
 
  /* routing: choosing a board in the Library puts it in the active pane while split view is on */
  const _show=window.show;
  window.show=function(){
   if(!SP.on)return _show.apply(this,arguments);
   if(!B()){S.cur=0}const id=B()&&B().id;
+  /* picking a board that is not part of the split leaves split view (the group stays pinned in the Library) */
+  if(id&&!SP.ids.includes(id)){leave();return}
   if(id&&SP.ids[SP.active]!=id){assign(SP.active,id)}
   try{tabs()}catch(e){}crumb();};
+ /* leave split view but keep the group so it can be reopened; the board now selected in the Library is shown */
+ function leave(){
+  SP.on=false;document.body.classList.remove('split');
+  panes.forEach(p=>p.el.remove());panes.length=0;sb.classList.remove('on');store();_show();try{tabs()}catch(e){}}
+ /* bring the pinned group back */
+ function resume(focusId){
+  const ids=(SP.ids||[]).filter(id=>S.boards.some(b=>b.id==id));if(ids.length<2||!LAY[SP.layout])return;
+  SP.ids=ids;const n=LAY[SP.layout].n;while(SP.ids.length<n)SP.ids.push(null);SP.ids=SP.ids.slice(0,n);
+  try{if(window.buildTab&&buildTab.teardown)buildTab.teardown()}catch(e){}
+  const m=$('#main');if(m)m.innerHTML='';const t=$('#tools');if(t)t.innerHTML='';
+  SP.on=true;document.body.classList.add('split');
+  const k=focusId?SP.ids.indexOf(focusId):-1;SP.active=k>=0?k:Math.min(SP.active||0,SP.ids.length-1);
+  render();setActive(SP.active);try{tabs()}catch(e){}}
+ function forget(){if(SP.on)leave();SP.ids=[];store();try{tabs()}catch(e){}}
 
  /* popover with the layout tiles */
  function pop(){
@@ -226,7 +242,29 @@
  /* rename detection: bump mt on a board whose name changed, then relay */
  const nameMap={};S.boards.forEach(b=>nameMap[b.id]=b.name);
  const _tabs=window.tabs;
+ /* the boards in the split are pinned at the top of the Library, whether split view is on or not */
+ const gst=document.createElement('style');gst.textContent=`#tabs .sgrp{margin:0 0 8px;border:1px solid var(--acc,#2a6fdb);border-radius:10px;background:var(--acs,rgba(42,111,219,.08));padding:4px;flex:none}
+ #tabs .sgrp .sgh{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;cursor:pointer;font-weight:700}
+ #tabs .sgrp .sgh:hover{background:rgba(127,127,127,.15)}#tabs .sgrp .sgh svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ #tabs .sgrp .sgh span{flex:1;min-width:0}#tabs .sgrp .sgh small{font-weight:600;opacity:.7}
+ #tabs .sgrp .sgh button,#tabs .sgrp .sgx{border:0;background:rgba(127,127,127,.2);border-radius:6px;padding:3px 8px;font-size:12px;width:auto;cursor:pointer;color:inherit}
+ #tabs .sgrp .sgm{display:flex;align-items:center;gap:8px;padding:5px 8px 5px 30px;border-radius:8px;cursor:pointer;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #tabs .sgrp .sgm:hover{background:rgba(127,127,127,.15)}#tabs .sgrp .sgm.act{background:rgba(42,111,219,.18);font-weight:600}`;
+ document.head.append(gst);
+ function pinGroup(){const t=$('#tabs');if(!t)return;t.querySelectorAll('.sgrp').forEach(x=>x.remove());
+  const ids=(SP.ids||[]).filter(id=>id&&S.boards.some(b=>b.id==id));if(ids.length<2)return;
+  const g=document.createElement('div');g.className='sgrp';
+  const h=document.createElement('div');h.className='sgh';h.title=SP.on?'Click to leave split view':'Click to reopen split view';
+  const gg=grid(SP.layout||'c2'),ic='<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M12 4v16M12 12h9"/></svg>';
+  h.innerHTML=ic+'<span>Split view <small>'+ids.length+' boards</small></span>';
+  const act=document.createElement('button');act.textContent=SP.on?'Exit':'Open';act.title=h.title;h.append(act);
+  const x=document.createElement('button');x.textContent='\u2715';x.title='Remove this split group';x.onclick=e=>{e.stopPropagation();forget()};h.append(x);
+  h.onclick=()=>{if(SP.on)leave();else resume()};g.append(h);
+  ids.forEach(id=>{const b=S.boards.find(q=>q.id==id),m=document.createElement('div');m.className='sgm'+(SP.on&&SP.ids[SP.active]==id?' act':'');m.textContent=({plan:'\u25A6 ',world:'\u25CE ',build:'\u25C7 '}[b.type]||'\u25A1 ')+(b.name||'Untitled');m.title=b.name||'';
+   m.onclick=()=>{if(SP.on){const k=SP.ids.indexOf(id);setActive(k);tabs()}else resume(id)};g.append(m)});
+  t.prepend(g)}
  window.tabs=function(){const r=_tabs.apply(this,arguments);
+  try{pinGroup()}catch(e){console.error(e)}
   if(SP.on){const bs=[];S.boards.forEach(b=>{if(nameMap[b.id]!==undefined&&nameMap[b.id]!==b.name){b.mt=Date.now();bs.push(b)}nameMap[b.id]=b.name});
    const nw=S.boards.filter(b=>!known.has(b.id)&&!b.__s);nw.forEach(b=>{b.__s=1;bs.push(b)});
    if(bs.length){mark(bs);bs.forEach(b=>delete b.__s);toPanes({lucid:'state',boards:bs})}
@@ -255,5 +293,5 @@
   if(SP.on){const o=document.createElement('button');o.className='off';o.textContent='Turn off split view';o.onclick=()=>{off();p.remove()};p.append(o)}
   document.body.append(p);p.style.top=Math.max(8,Math.min(innerHeight-p.offsetHeight-8,y))+'px';p.style.left=Math.max(8,Math.min(innerWidth-340,x))+'px';
   setTimeout(()=>{const away=e=>{if(!p.contains(e.target)){p.remove();document.removeEventListener('pointerdown',away,true)}};document.addEventListener('pointerdown',away,true)},0)}
- window.splitView={on,off,state:()=>SP,assign,place,placePop};
+ window.splitView={on,off,leave,resume,forget,state:()=>SP,assign,place,placePop};
 })();

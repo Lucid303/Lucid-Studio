@@ -4,7 +4,7 @@
    Dragging anywhere else on the piece still moves it freely, like before. */
 (function(){
  const LEN=56,RING=40,HIT=11;
- const one=()=>{try{return selS&&selS.k!='w'&&!selX.length?selS:null}catch(e){return null}};
+ const one=()=>{try{return selS&&selS.k!='w'&&selS.k!='p'&&!selX.length?selS:null}catch(e){return null}};
  const objOf=s=>s?(s.k=='f'?B().furn:B().labels)[s.i]:null;
  const T0=()=>{const c=document.getElementById('c2');return c?(p=>[p[0]*V.s+V.ox,p[1]*V.s+V.oy]):null};
  /* handle positions in screen space relative to the object's centre */

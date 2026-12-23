@@ -1,4 +1,4 @@
-LUCID STUDIO v1.22.0
+LUCID STUDIO v1.23.0
 
 GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
 1. Make a new GitHub repository (private is fine).
@@ -7,8 +7,16 @@ GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
    if it is missing, click Add file > Create new file, type  .github/workflows/build.yml
    as the name, and paste in the text of build-workflow-copy.yml.
 4. Open the Actions tab. The build starts by itself (or click Build Lucid Studio > Run workflow).
-5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.22.0.exe).
+5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.23.0.exe).
 Every time you upload a new version, GitHub rebuilds it.
+
+WHAT'S NEW IN 1.23.0
+- Floor plan: new Floors panel (like layers in Ibis Paint): show/hide, rename, fade, re-order, duplicate and delete floors. Every visible floor is drawn, so a see-through upper floor shows the one below
+- Floor plan: imported walls, doors, windows and stairs (polygon shapes) can now be selected, moved, band-selected and deleted; doors and windows win over the wall under them
+- 3D build: Move and Rotate increments are now two number boxes (metres, degrees); the toolbar wraps so nothing hides under the Details panel
+- 3D build: Locked parts can be selected but not changed in any way (move, rotate, scale, colour, delete, group, union...)
+- 3D build: moving any part of a window (glass, top, sill) now saves to the floor plan
+- Split view: the boards in the split are pinned at the top of the Library; click Exit (or any other board) to leave, click the group to come back to the same boards
 
 WHAT'S NEW IN 1.22.0
 - 3D build: Scale tool works like Roblox Studio (drag one face and only that side grows; hold Ctrl for both sides)
