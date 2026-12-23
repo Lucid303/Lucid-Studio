@@ -36,7 +36,7 @@ html body #sidebot{padding:8px!important;flex:none;border-top:1px solid var(--li
 #rbody{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:12px;min-height:0}
 #rbody>#insp,#rbody>#epanel,#rbody>#tlpanel,#rbody>#trayp,#rbody>#wside{position:static!important;width:auto!important;max-width:none!important;flex:none;border:0!important;box-shadow:none!important;background:transparent!important;padding:0!important;overflow:visible!important;z-index:auto!important;height:auto!important}
 #rbody:has(#epanel,#tlpanel,#trayp) #wside{display:none}
-#rbody:empty::before{content:'Select a card, a piece of furniture or an entry and its details show up here.';color:var(--mut);font-size:13px;line-height:20px}
+html body:not(.rhas) #rside,html body:not(.rhas) #redge,html body:not(.rhas) #rhot{display:none!important}#rbody:empty::before{content:'Select a card, a piece of furniture or an entry and its details show up here.';color:var(--mut);font-size:13px;line-height:20px}
 #rbody>.radd{align-self:flex-start}
 #rstrip{display:none;flex-direction:column;align-items:center;gap:8px;padding:12px 0}
 #rstrip button{width:40px;height:40px;padding:0!important;display:flex;align-items:center;justify-content:center;position:relative}
@@ -159,7 +159,10 @@ html body #gear:hover{background:var(--acs,#e8f1fb)!important;border-color:var(-
  function syncStrip(){const dot=bDet.querySelector('.dot');if(dot)dot.style.display=rbody.children.length?'block':'none';bFit.style.display=B()&&B().type=='board'?'':'none';bAdd.style.display=B()?'':'none'}
  if(main)new MutationObserver(adopt).observe(main,{childList:true,subtree:true});
  /* panels that remove themselves leave the right panel empty: keep the "add something" shortcut handy */
- new MutationObserver(()=>{const e=rbody.querySelector('.radd');if(!rbody.children.length||(e&&rbody.children.length==1)){if(!e&&B()){const b=document.createElement('button');b.className='radd';b.textContent='+ Add something';b.onclick=()=>{try{window.nextPos=null;plusMenu(b)}catch(x){}};rbody.append(b)}}else if(e&&rbody.children.length>1)e.remove();syncStrip()}).observe(rbody,{childList:true});
+ /* the Details panel only exists while something is in it */
+ const hasStuff=()=>[...rbody.children].some(c=>!c.classList.contains('radd'));
+ const updHas=()=>{document.body.classList.toggle('rhas',hasStuff());syncStrip()};
+ new MutationObserver(updHas).observe(rbody,{childList:true});updHas();
 
  /* ---------- shortcuts ---------- */
  addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey||String(e.key).toLowerCase()!='b')return;if(typeof typing=='function'&&typing())return;e.preventDefault();e.shiftKey?$('#rbtn').click():$('#lbtn').click()});

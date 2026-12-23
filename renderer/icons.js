@@ -6,6 +6,7 @@
   scale:'<rect x="4" y="10" width="10" height="10" rx="1"/><path d="M14 10l6-6M15 4h5v5"/>',
   rotate:'<path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/>',
   space:'<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3.5 3.5 3.5 12.5 0 16M12 4c-3.5 3.5-3.5 12.5 0 16"/>',
+  panel:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16M18 9h0"/>',
   part:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
   material:'<circle cx="12" cy="12" r="8"/><path d="M8 9.5a5 5 0 0 1 4-3.3M16 16l-1.5 1"/>',
   color:'<path d="M12 3a9 9 0 1 0 0 18c1.3 0 1.7-1 1.3-1.9-.4-1 .2-2.1 1.4-2.1H17a4 4 0 0 0 4-4c0-5-4-10-9-10z"/><circle cx="8" cy="11" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16" cy="10" r="1"/>',
