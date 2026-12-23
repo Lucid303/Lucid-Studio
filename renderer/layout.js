@@ -211,11 +211,14 @@ html body #gear:hover{background:var(--acs,#e8f1fb)!important;border-color:var(-
    s.insertAdjacentHTML('beforeend','<div style="color:var(--mut);margin-bottom:8px">You are running v'+esc(r0.cur||'?')+'</div>');
    const r=document.createElement('div');r.className='row';s.append(r);const inp=document.createElement('input');inp.placeholder='yourname/lucid-studio';inp.value=r0.repo||'';inp.style.cssText='flex:1;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)';r.append(inp);
    const out=document.createElement('div');out.style.cssText='margin:8px 0;min-height:20px';s.append(out);
-   const chk=async()=>{out.style.color='';out.textContent='Checking...';const v=inp.value.trim();if(v!==(r0.repo||'')){if(!await api.setRepo(v)){out.style.color='var(--danger)';out.textContent='That does not look like owner/name.';return}r0.repo=v}
+   const chk=async(ask)=>{out.style.color='';out.textContent='Checking...';const v=inp.value.trim();if(v!==(r0.repo||'')){if(!await api.setRepo(v)){out.style.color='var(--danger)';out.textContent='That does not look like owner/name.';return}r0.repo=v}
     const x=await api.checkUpdate();if(x.error){out.style.color='var(--danger)';out.textContent=x.error;return}if(!x.repo){out.textContent='Type your repository first.';return}
     if(!x.tag){out.textContent='No release found yet. Upload to GitHub and wait for the build to finish.';return}
-    out.textContent=(x.tag==x.cur?'You have the newest version (v'+x.cur+').':'Newest release: v'+x.tag+' (you have v'+x.cur+').');try{window.checkUpdates&&checkUpdates(false)}catch(e){}};
-   const bs=document.createElement('button');bs.textContent='Save and check now';bs.className='on';bs.onclick=chk;r.append(bs);
+    out.textContent=(x.tag==x.cur?'You have the newest version (v'+x.cur+').':'Newest release: v'+x.tag+' (you have v'+x.cur+').');try{window.checkUpdates&&await checkUpdates(false)}catch(e){}
+    /* a newer version: ask right here whether to download it */
+    const nv=t=>String(t||'').replace(/^v/i,'').split('.').map(n=>parseInt(n)||0),A=nv(x.tag),Bv=nv(x.cur);let newer=false;for(let i=0;i<3;i++){if((A[i]||0)!=(Bv[i]||0)){newer=(A[i]||0)>(Bv[i]||0);break}}
+    if(newer&&ask===true&&await askYes('Version '+String(x.tag).replace(/^v/i,'')+' is available (you have '+String(x.cur).replace(/^v/i,'')+'). Download and install it now? The app will restart when it is done.')){const ub=document.getElementById('updb');if(ub)ub.click();else if(x.url&&api.openUrl)api.openUrl(x.url)}};
+   const bs=document.createElement('button');bs.textContent='Save and check now';bs.className='on';bs.onclick=()=>chk(true);r.append(bs);
    if(r0.repo)chk();vl(r0.cur)};
   btn.onclick=render;if(tab==='updates')render()};
 

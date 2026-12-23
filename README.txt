@@ -1,4 +1,4 @@
-LUCID STUDIO v1.27.0
+LUCID STUDIO v1.28.0
 
 GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
 1. Make a new GitHub repository (private is fine).
@@ -7,8 +7,15 @@ GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
    if it is missing, click Add file > Create new file, type  .github/workflows/build.yml
    as the name, and paste in the text of build-workflow-copy.yml.
 4. Open the Actions tab. The build starts by itself (or click Build Lucid Studio > Run workflow).
-5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.27.0.exe).
+5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.28.0.exe).
 Every time you upload a new version, GitHub rebuilds it.
+
+WHAT'S NEW IN 1.28.0
+- 3D from a floor plan: the one big floor under everything is gone; every room now gets its own floor and ceiling (listed under Floors and Ceilings, recolorable in 3D)
+- Your changes in 3D win: parts you delete (a floor, a ceiling, a door handle, one piece of a multi-part item) stay deleted when the plan rebuilds, and undo brings them back
+- Plan doors and windows are no longer empty gaps: they get a built-in door (jambs, panels, handle) or window (frame, bars, glass), or your own piece from the Toolbox if you saved one named Door or Window
+- Settings > Updates: Save and check now asks "Download now?" when a newer version exists
+- 3D: new Import button (and drag a file onto the viewer) for .glb, .gltf, .obj, .stl and .ply models; big models are simplified to about 40,000 triangles so they save
 
 WHAT'S NEW IN 1.27.0
 - Settings > Appearance: one "How the Sidebar is shown" choice (Show icons, Hide completely, Auto hide) that applies to both sides
