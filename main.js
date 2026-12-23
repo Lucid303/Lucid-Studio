@@ -9,7 +9,7 @@ try{app.setAppUserModelId('local.lucidstudio')}catch(e){}
 function startMenuShortcut(){try{const self=process.env.PORTABLE_EXECUTABLE_FILE;if(process.platform!=='win32'||!self)return;
  const dir=path.join(app.getPath('appData'),'Microsoft','Windows','Start Menu','Programs');fs.mkdirSync(dir,{recursive:true});
  shell.writeShortcutLink(path.join(dir,'Lucid Studio.lnk'),'create',{target:self,cwd:path.dirname(self),icon:self,iconIndex:0,description:'Lucid Studio',appUserModelId:'local.lucidstudio'})}catch(e){}}
-app.whenReady().then(()=>{startMenuShortcut();win=new BrowserWindow({width:1400,height:900,minWidth:900,minHeight:560,title:'Lucid Studio',frame:false,icon:path.join(__dirname,'build','icon.png'),autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.js'),nodeIntegrationInSubFrames:true}});
+app.whenReady().then(()=>{startMenuShortcut();win=new BrowserWindow({width:1400,height:900,minWidth:900,minHeight:560,title:'Lucid Studio',frame:false,icon:path.join(__dirname,'build','icon.png'),autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.js'),nodeIntegrationInSubFrames:true}});try{const self=process.env.PORTABLE_EXECUTABLE_FILE;if(process.platform==='win32'&&self)win.setAppDetails({appId:'local.lucidstudio',appIconPath:self,appIconIndex:0,relaunchCommand:'"'+self+'"',relaunchDisplayName:'Lucid Studio'})}catch(e){}
  try{session.defaultSession.setSpellCheckerLanguages(['en-US'])}catch(e){}
  /* right-clicking a misspelled word shows spelling suggestions; any other right-click goes back to the app's own menu */
  win.webContents.on('context-menu',(ev,p)=>{if(p.misspelledWord){const items=(p.dictionarySuggestions||[]).slice(0,6).map(s=>({label:s,click:()=>win.webContents.replaceMisspelling(s)}));
