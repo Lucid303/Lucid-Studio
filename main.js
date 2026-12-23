@@ -131,6 +131,8 @@ ipcMain.handle('gDocWrite',async(e,id,text,known)=>{const tk=await token();if(!t
  const r=await fetch(`https://docs.googleapis.com/v1/documents/${id}:batchUpdate`,{method:'POST',headers:{Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify({requests:req,writeControl:{requiredRevisionId:d.rev}})});
  if(!r.ok)throw new Error(((await r.json()).error||{}).message||'Could not write to the doc');return true});
 
+ipcMain.handle('cfgExport',(e,secrets)=>{const o=JSON.parse(JSON.stringify(cfg()));if(!secrets)delete o.g;return o});
+ipcMain.handle('cfgImport',(e,o)=>{try{if(!o||typeof o!=='object')return false;const keep=cfg();const n=Object.assign({},o);if(!o.g&&keep.g)n.g=keep.g;fs.writeFileSync(cfgP(),JSON.stringify(n));tokCache=null;return true}catch(x){return false}});
 ipcMain.handle('gDisconnect',()=>{setCfg({g:null});tokCache=null;return true});
 
 ipcMain.on('win',(e,c)=>{const w=BrowserWindow.fromWebContents(e.sender);if(!w)return;if(c=='min')w.minimize();else if(c=='max')w.isMaximized()?w.unmaximize():w.maximize();else if(c=='close')w.close()});

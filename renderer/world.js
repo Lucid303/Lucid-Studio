@@ -79,7 +79,7 @@ function wArrange(){const L=B().ents;if(!L.length)return;const cx=420,cy=300;L.f
 const FU={'Custom box':[1,1,1],Bed:[1.6,2,.5],Sofa:[2,.9,.8],Table:[1.4,.8,.75],Chair:[.5,.5,.9],Desk:[1.4,.7,.75],Wardrobe:[1.2,.6,2],Fridge:[.7,.7,1.8],Stove:[.6,.6,.9],Sink:[.6,.5,.9],Toilet:[.4,.7,.4],Bathtub:[1.7,.75,.55],'TV unit':[1.5,.4,.5],Stairs:[1,2.6,2.7]};
 let fsel='Bed',frot=0;
 function furnSel(){const t=$('#tools'),fb=[...t.querySelectorAll('button')].find(x=>x.textContent=='Furniture');if(fb){fb.textContent='Furniture: '+fsel+' \u25BE';const open=()=>furnMenu(fb);fb.onclick=open;fb.onmouseenter=open}
- const b=document.createElement('button');b.textContent='Rotate (R)';b.onclick=()=>{frot^=1;tool='furn';tools()};if(frot)b.className='on';t.append(b)}
+ const b=document.createElement('button');b.textContent='Turn (R)';b.onclick=()=>{frot^=1;tool='furn';tools()};if(frot)b.className='on';t.append(b)}
 function furnMenu(btn){const r=btn.getBoundingClientRect();showMenu(r.left,r.bottom+2,Object.keys(FU).map(k=>({t:k+'  ('+FU[k][0]+' x '+FU[k][1]+' m)',f:()=>{fsel=k;tool='furn';tools()}})))}
 function placeFurn(w,ev){const d=FU[fsel],sh=ev&&ev.shiftKey;snap();(B().furn=B().furn||[]).push({k:fsel,x:sh?Math.round(w[0]/.25)*.25:Math.round(w[0]*100)/100,y:sh?Math.round(w[1]/.25)*.25:Math.round(w[1]*100)/100,w:d[0],d:d[1],h:d[2],r:frot?90:0});save();draw()}
 function inFurn(f,w){const a=-(f.r||0)*Math.PI/180,dx=w[0]-f.x,dy=w[1]-f.y,lx=dx*Math.cos(a)-dy*Math.sin(a),ly=dx*Math.sin(a)+dy*Math.cos(a);return Math.abs(lx)<=f.w/2&&Math.abs(ly)<=f.d/2}
@@ -344,7 +344,7 @@ addEventListener('drop',e=>{if(B().type!='plan'||!(e.target.closest&&e.target.cl
 /* ---------- v1.9: filled shapes (walls, rooms, doors, windows) and Space Planner import ---------- */
 function drawPolys(g,T){const col={r:'rgba(200,170,130,.25)',w:TC().ink,d:'rgba(201,138,43,.85)',n:'rgba(110,170,225,.7)',f:'#8a8f96'};
  (B().polys||[]).forEach(q=>{if(q.p.length<2)return;g.beginPath();q.p.forEach((a,i)=>{const t=T(a);i?g.lineTo(t[0],t[1]):g.moveTo(t[0],t[1])});
-  if(q.k=='a'){g.strokeStyle='#8a6a2a';g.lineWidth=1;g.stroke();return}g.closePath();g.fillStyle=col[q.k]||'#555';g.fill();if(q.k!='w'&&q.k!='r'){g.strokeStyle=TC().mut;g.lineWidth=1;g.stroke()}})}
+  if(q.k=='a'){g.strokeStyle='#8a6a2a';g.lineWidth=1;g.stroke();return}g.closePath();g.fillStyle=q.c||col[q.k]||'#555';g.fill();if(q.k!='w'&&q.k!='r'){g.strokeStyle=TC().mut;g.lineWidth=1;g.stroke()}})}
 function inPoly(pt,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){if((P[i][1]>pt[1])!=(P[j][1]>pt[1])&&pt[0]<(P[j][0]-P[i][0])*(pt[1]-P[i][1])/(P[j][1]-P[i][1])+P[i][0])c=!c}return c}
 function erasePoly(w){const L=B().polys||[];let bi=-1,ba=1e18;L.forEach((q,i)=>{if(q.k=='a'||!inPoly(w,q.p))return;const a=Math.abs(q.p.reduce((s,p,j)=>{const b=q.p[(j+1)%q.p.length];return s+p[0]*b[1]-b[0]*p[1]},0));if(a<ba){ba=a;bi=i}});if(bi<0)return false;L.splice(bi,1);return true}
 function polyFaces(F,q,o){const P=q.p;if(q.k=='a'||P.length<3)return;

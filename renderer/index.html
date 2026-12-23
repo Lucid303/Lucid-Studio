@@ -79,7 +79,7 @@ function tools(){const t=$('#tools');t.innerHTML='';const add=(l,f,on)=>{const b
  if(B().type!='plan'){const pb=add('+',()=>plusMenu(pb));pb.title='Add something';pb.style.cssText='font-size:16px;line-height:1;padding:3px 13px';sep()}
  if(B().type=='world')worldTools(add,hint);
  else if(B().type=='board'){crumbs(add);add('Undo',bundo);add('Redo',bredo);const tb=add('Trash',()=>trashMenu(tb));add('Auto-arrange',arrangeCards);zoomTools(add);hint('Right-click a card top bar for more. Drag cards by the top bar. Right-drag to pan. Drag on empty space to select. Hold Shift while dragging to snap to a grid, Ctrl to line up with other cards. Paste or drop images anywhere.')}
- else{[['Select','sel'],['Wall','wall'],['Door','door'],['Window','win'],['Stairs','stairs'],['Furniture','furn'],['Label','label'],['Erase','erase']].forEach(([l,k])=>add(l,()=>{if(k=='stairs'){fsel='Stairs';tool='furn'}else tool=k;tools()},k=='stairs'?(tool=='furn'&&fsel=='Stairs'):tool==k));furnSel();sep();(typeof floorsBtn=='function'?floorsBtn():levelSel());sep();add('Undo',undo);imgTools(add)}}
+ else{[['Select','sel'],['Move','move'],['Scale','scale'],['Rotate','rotate']].forEach(([l,k])=>add(l,()=>{tool=k;tools()},tool==k));{const wb=add(window.P2&&P2.world===false?'Local':'World',()=>{P2.world=P2.world===false;tools()});wb.title='World: snap to the world grid. Local: step from where you picked the item up.'}sep();[['Wall','wall'],['Door','door'],['Window','win'],['Stairs','stairs'],['Furniture','furn'],['Label','label'],['Erase','erase']].forEach(([l,k])=>add(l,()=>{if(k=='stairs'){fsel='Stairs';tool='furn'}else tool=k;tools()},k=='stairs'?(tool=='furn'&&fsel=='Stairs'):tool==k));furnSel();sep();(typeof floorsBtn=='function'?floorsBtn():levelSel());sep();add('Undo',undo);imgTools(add)}}
 
 /* ---------- boards ---------- */
 const SIZE={note:[210,170],link:[270,96],col:[310,440],img:[260,200]},COLS=['#fff6b8','#ffd9d2','#d6ecff','#d9f2d2','#ece0ff','#ffffff'];
@@ -117,7 +117,7 @@ function showPlan(){selS=null;$('#main').innerHTML='<div id="plan" class="'+pm+'
  c.oncontextmenu=e=>e.preventDefault();
  c.onpointerdown=async e=>{c.setPointerCapture(e.pointerId);const w=wx(c,e);
   if(e.button!=0){drag={pan:1,x:e.clientX,y:e.clientY};return}
-  if(tool=='sel'){selPick(w,e);return}
+  if(tool=='sel'||tool=='move'||tool=='scale'||tool=='rotate'){selPick(w,e);if(drag&&drag.item)drag.mode=tool;return}
   if(tool=='imgmove'){const u=curUnder();if(u)drag={img:1,x0:w,ux:u.x,uy:u.y};return}if(tool=='imgcal'){imgCal(w);return}
   if(tool=='furn'){placeFurn(w,e);return}
   if(tool=='label'){const t=(await askText('Room name or note'));if(t){snap();B().labels.push({x:sn(w[0]),y:sn(w[1]),t});save();draw()}return}
@@ -168,4 +168,4 @@ function d3(){const c=$('#c3');if(!c||c.offsetParent===null)return;fit(c);const 
  F.forEach(q=>{const br=.62+.38*Math.max(0,(q.n[0]*L[0]+q.n[1]*L[1]-q.n[2]*L[2])/ln);g.fillStyle=`rgba(${q.col.map(v=>Math.round(v*br)).join(',')},${q.al})`;g.strokeStyle='rgba(23,32,43,.35)';g.lineWidth=1;g.beginPath();q.q.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fill();g.stroke()})}
 show();
 </script>
-<script src="ui2.js"></script><script src="v113.js"></script><script src="gui.js"></script><script src="plan3.js"></script><script src="media2.js"></script><script src="furn2.js"></script><script src="plan3d.js"></script><script src="v115.js"></script><script src="v116.js"></script><script src="icons.js"></script><script src="build3d.js"></script><script src="layout.js"></script><script src="sync2.js"></script><script src="split.js"></script><script src="lib2.js"></script><script src="ribbon.js"></script><script src="dlg.js"></script><script src="styles.js"></script><script src="cad.js"></script><script src="floors.js"></script><script src="gallery.js"></script><script src="v123.js"></script><script src="conn.js"></script></body></html>
+<script src="ui2.js"></script><script src="v113.js"></script><script src="gui.js"></script><script src="plan3.js"></script><script src="media2.js"></script><script src="furn2.js"></script><script src="plan3d.js"></script><script src="v115.js"></script><script src="v116.js"></script><script src="icons.js"></script><script src="build3d.js"></script><script src="layout.js"></script><script src="sync2.js"></script><script src="split.js"></script><script src="lib2.js"></script><script src="ribbon.js"></script><script src="dlg.js"></script><script src="styles.js"></script><script src="cad.js"></script><script src="floors.js"></script><script src="gallery.js"></script><script src="v123.js"></script><script src="v125.js"></script><script src="conn.js"></script></body></html>

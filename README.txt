@@ -1,4 +1,4 @@
-LUCID STUDIO v1.24.7
+LUCID STUDIO v1.25.0
 
 GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
 1. Make a new GitHub repository (private is fine).
@@ -7,8 +7,20 @@ GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
    if it is missing, click Add file > Create new file, type  .github/workflows/build.yml
    as the name, and paste in the text of build-workflow-copy.yml.
 4. Open the Actions tab. The build starts by itself (or click Build Lucid Studio > Run workflow).
-5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.24.7.exe).
+5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.25.0.exe).
 Every time you upload a new version, GitHub rebuilds it.
+
+WHAT'S NEW IN 1.25.0
+- 2D planner: Select, Move, Scale, Rotate and World tools with step boxes (Move steps in metres, Rotate steps in degrees)
+- 2D planner: Rooms panel to name, resize, move, recolor, add, duplicate and delete rooms (including the rooms a Space Planner file brings in); walls, doors, windows and furniture can follow the room
+- 3D: Stairs tool (drag from the bottom step to the top step; works in linked floor plans too)
+- 3D: Shift-click selects only that one part, Ctrl-click selects or deselects the whole group
+- 3D: right-drag now locks the mouse to the viewer so you can keep turning without leaving the window
+- 3D: new look for the Move and Rotate step boxes
+- New Export button on boards and worlds (web page, PNG, PDF, SVG, draw.io, text outline, Lucid board file) and Import a board file
+- Settings > Backup: Export everything and Import everything (all boards, saved furniture, profiles, layout, shortcut changes, GitHub repository, backup drive)
+- Settings: the Versions tab is gone (all versions are in Updates)
+- Logo files rebuilt at every icon size for the exe, taskbar, Start menu and File Explorer
 
 WHAT'S NEW IN 1.24.7
 - Logo: every line and every gap is now exactly the same size
