@@ -96,7 +96,7 @@
 window.U=(function(){const KEY='lucid-units',F=3.280839895,IN=39.37007874;
  const sys=()=>{try{return localStorage.getItem(KEY)=='imperial'?'imperial':'metric'}catch(e){return'metric'}},imp=()=>sys()=='imperial';
  const r=(x,d)=>{const p=Math.pow(10,d==null?2:d);return Math.round(x*p)/p};
- return{sys,set:v=>{try{localStorage.setItem(KEY,v)}catch(e){}},imp,lu:()=>imp()?'ft':'m',au:()=>imp()?'ft\u00B2':'m\u00B2',step:()=>imp()?.1:.05,
+ return{sys,set:v=>{try{localStorage.setItem(KEY,v)}catch(e){}},imp,lu:()=>imp()?'ft':'m',word:()=>imp()?'feet':'meters',au:()=>imp()?'ft\u00B2':'m\u00B2',step:()=>imp()?.1:.05,
   n:(m,d)=>r(imp()?m*F:m,d==null?2:d),m:x=>imp()?x/F:x,
   fmt:m=>{if(!imp())return r(m,2).toFixed(2)+' m';const t=Math.round(Math.abs(m)*IN*2)/2,ft=Math.floor(t/12),i=t-ft*12;return(m<0?'-':'')+ft+"' "+(i%1?i.toFixed(1):i)+'"'},
   afmt:a=>imp()?r(a*F*F,1).toFixed(1)+' ft\u00B2':r(a,1).toFixed(1)+' m\u00B2'}})();

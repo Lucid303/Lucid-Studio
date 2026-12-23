@@ -68,7 +68,7 @@
  function planBar(){const t=$('#tools');if(!t)return;
   const wb=[...t.querySelectorAll('button')].find(b=>/\b(World|Local)\b/.test(b.textContent));
   if(wb&&!t.querySelector('.p2inc')){const g=document.createElement('span');g.className='p2inc';
-   g.innerHTML='<label class="pill" title="How far Move steps, in metres (0 = free)">'+LI('move')+'<input data-k="inc" type="number" min="0" step="0.05"><em>'+U.lu()+'</em></label><label class="pill" title="How far Rotate steps, in degrees (0 = free)">'+LI('rotate')+'<input data-k="rinc" type="number" min="0" step="1"><em>\u00B0</em></label>';
+   g.innerHTML='<label class="pill" title="How far Move steps, in '+(U.imp()?'feet':'metres')+' (0 = free)">'+LI('move')+'<input data-k="inc" type="number" min="0" step="0.05"><em>'+U.lu()+'</em></label><label class="pill" title="How far Rotate steps, in degrees (0 = free)">'+LI('rotate')+'<input data-k="rinc" type="number" min="0" step="1"><em>\u00B0</em></label>';
    g.querySelectorAll('input').forEach(i=>{const L=i.dataset.k=='inc';i.value=L?U.n(P2.inc||0,3):(P2[i.dataset.k]||0);i.onchange=()=>{P2[i.dataset.k]=Math.max(0,L?U.m(+i.value||0):(+i.value||0));keepP2()};i.onkeydown=e=>{e.stopPropagation();if(e.key=='Enter')i.blur()}});
    wb.after(g);
    const sp=document.createElement('span');sp.className='rsep';g.after(sp)}
@@ -160,7 +160,7 @@
  const _bd=window.bandDraw;
  window.bandDraw=function(g,T){_bd(g,T);try{const b=B();if(b.type!='plan')return;const tc=TC();g.save();g.textAlign='center';
   (b.polys||[]).forEach((q,i)=>{if(q.k!='r'||!q.p||q.p.length<3)return;
-   if(q.n){const c=T(cent(q.p)),fs=15;g.font='600 '+fs+'px Inter,Segoe UI,system-ui,sans-serif';g.fillStyle=tc.ink;g.fillText(q.n,c[0],c[1]-2);g.font='400 12px Inter,Segoe UI,system-ui,sans-serif';g.fillStyle=tc.mut;g.fillText(r2(area(q.p))+' m\u00B2',c[0],c[1]+15)}
+   if(q.n){const c=T(cent(q.p)),fs=15;g.font='600 '+fs+'px Inter,Segoe UI,system-ui,sans-serif';g.fillStyle=tc.ink;g.fillText(q.n,c[0],c[1]-2);g.font='400 12px Inter,Segoe UI,system-ui,sans-serif';g.fillStyle=tc.mut;g.fillText(U.afmt(area(q.p)),c[0],c[1]+15)}
    if(flash==i){g.strokeStyle=tc.acc;g.lineWidth=3;g.setLineDash([8,5]);g.beginPath();q.p.forEach((a,j)=>{const t=T(a);j?g.lineTo(t[0],t[1]):g.moveTo(t[0],t[1])});g.closePath();g.stroke();g.setLineDash([])}});
   g.restore()}catch(e){}};
 

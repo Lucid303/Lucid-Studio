@@ -50,15 +50,17 @@
   else if(shape=='cwedge'){const A=[-.5,-.5,-.5],Bq=[.5,-.5,-.5],C=[.5,-.5,.5],D=[-.5,-.5,.5],Tp=[-.5,.5,-.5],tri=[[A,Bq,C],[A,C,D],[A,Bq,Tp],[A,D,Tp],[Bq,C,Tp],[C,D,Tp]],ctr=[-.1,-.1,-.1],pos=[];tri.forEach(t=>{const u=[t[1][0]-t[0][0],t[1][1]-t[0][1],t[1][2]-t[0][2]],v=[t[2][0]-t[0][0],t[2][1]-t[0][1],t[2][2]-t[0][2]],n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],cx=(t[0][0]+t[1][0]+t[2][0])/3-ctr[0],cy=(t[0][1]+t[1][1]+t[2][1])/3-ctr[1],cz=(t[0][2]+t[1][2]+t[2][2])/3-ctr[2],o=n[0]*cx+n[1]*cy+n[2]*cz>0?t:[t[0],t[2],t[1]];o.forEach(q=>pos.push(...q))});g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.computeVertexNormals()}
   else g=new T.BoxGeometry(1,1,1);return geoCache[shape]=g}
  function b64u8(t){const b=atob(t),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
- function partGeo(p){if(p.shape=='mesh'&&p.mesh){const u=b64u8(p.mesh),q=new Int16Array(u.buffer,u.byteOffset,u.byteLength>>1),a=new Float32Array(q.length);for(let i=0;i<q.length;i++)a[i]=q[i]/65534;const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(a,3));g.computeVertexNormals();return g}
+ function partGeo(p){if(p.shape=='mesh'&&p.mesh){const u=b64u8(p.mesh),q=new Int16Array(u.buffer,u.byteOffset,u.byteLength>>1),a=new Float32Array(q.length);for(let i=0;i<q.length;i++)a[i]=q[i]/65534;const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(a,3));g.computeVertexNormals();if(p.uv&&p.uvr){const w=b64u8(p.uv),r=new Uint16Array(w.buffer,w.byteOffset,w.byteLength>>1),n=Math.min(r.length>>1,a.length/3),uv=new Float32Array(n*2),[u0,v0,u1,v1]=p.uvr;for(let i=0;i<n;i++){uv[i*2]=u0+r[i*2]/65535*(u1-u0);uv[i*2+1]=v0+r[i*2+1]/65535*(v1-v0)}g.setAttribute('uv',new T.BufferAttribute(uv,2))}return g}
   if(p.shape=='union'){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p.geo,3));g.computeVertexNormals();return g}
   if(p.shape=='poly'){const sh=new T.Shape(p.poly.map(q=>new T.Vector2(q[0],-q[1])));const g=new T.ExtrudeGeometry(sh,{depth:1,bevelEnabled:false});g.rotateX(-Math.PI/2);return g}
   if(p.tex&&(p.shape||'block')=='block'){const g=new T.BoxGeometry(1,1,1),uv=g.attributes.uv,ts=p.texScale||1,d=p.size,f=[[d[2],d[1]],[d[2],d[1]],[d[0],d[2]],[d[0],d[2]],[d[0],d[1]],[d[0],d[1]]];for(let face=0;face<6;face++)for(let i=0;i<4;i++){const k=face*4+i;uv.setXY(k,uv.getX(k)*f[face][0]/ts,uv.getY(k)*f[face][1]/ts)}return g}
   return unitGeo(p.shape||'block')}
+ const itg={};function imgTexG(id){if(itg[id])return itg[id];const L=(E&&E.b.textures)||[],e=L.find(x=>x.id==id);if(!e)return null;const t=new T.TextureLoader().load(e.src,()=>{if(E)E.dirty=true});t.flipY=false;t.encoding=T.sRGBEncoding;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return itg[id]=t}
  const itc={};function imgTex(id){if(itc[id])return itc[id];const L=(E&&E.b.textures)||[],e=L.find(x=>x.id==id);if(!e)return null;const t=new T.TextureLoader().load(e.src,()=>{if(E)E.dirty=true});t.encoding=T.sRGBEncoding;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return itc[id]=t}
  function material(p){const M=MATS[p.mat]||MATS.Plastic,col=new T.Color(p.color||'#a3a2a5');const m=new T.MeshStandardMaterial({color:col,roughness:M.r,metalness:M.m});
   if(M.tex){m.map=tex(M.tex).clone();m.map.needsUpdate=true;const s=p.size||[1,1,1];m.map.repeat.set(Math.max(1,Math.round(Math.max(s[0],s[2])/1.2)),Math.max(1,Math.round(s[1]/1.2)))}
-  if(p.tex){const t=imgTex(p.tex);if(t){m.map=t.clone();m.map.needsUpdate=true;m.map.wrapS=m.map.wrapT=T.RepeatWrapping;if((p.shape||'block')!='block'){const s=p.size||[1,1,1],ts=p.texScale||1;m.map.repeat.set(Math.max(1,Math.round(Math.max(s[0],s[2])/ts)),Math.max(1,Math.round(s[1]/ts)))}else m.map.repeat.set(1,1)}}
+  if(p.tex&&p.shape=='mesh'&&p.uv){const t=imgTexG(p.tex);if(t)m.map=t}
+  else if(p.tex){const t=imgTex(p.tex);if(t){m.map=t.clone();m.map.needsUpdate=true;m.map.wrapS=m.map.wrapT=T.RepeatWrapping;if((p.shape||'block')!='block'){const s=p.size||[1,1,1],ts=p.texScale||1;m.map.repeat.set(Math.max(1,Math.round(Math.max(s[0],s[2])/ts)),Math.max(1,Math.round(s[1]/ts)))}else m.map.repeat.set(1,1)}}
   if(M.em){m.emissive=col.clone();m.emissiveIntensity=.9}
   let op=1-(p.tr||0);if(M.op)op*=M.op;if(p.neg){m.color=new T.Color('#e5533d');op=.35}
   if(op<1){m.transparent=true;m.opacity=op;m.depthWrite=false}return m}
@@ -109,11 +111,14 @@
  function disposeMesh(m){if(m.userData.edge){m.remove(m.userData.edge)}if(m.material){if(m.material.map)m.material.map.dispose();m.material.dispose()}if(m.geometry&&(m.userData.own))m.geometry.dispose()}
  function refreshPart(p){const old=E.meshes.get(p.id);if(old){E.scene.remove(old);disposeMesh(old)}const m=makeMesh(p);if(p.shape=='union'||p.shape=='poly')m.userData.own=1;E.scene.add(m);E.meshes.set(p.id,m);if(E.sel.includes(p.id))outline();E.dirty=true;return m}
  const part=id=>E.b.parts.find(p=>p.id==id);
- function snapshot(){return JSON.stringify({parts:E.b.parts,models:E.b.models})}
+ function snapshot(){const st=E.ist||(E.ist={a:[],m:new Map(),o:new Map()});
+  return JSON.stringify({parts:E.b.parts,models:E.b.models},function(k,v){if((k=='mesh'||k=='uv')&&typeof v=='string'&&v.length>64){let i=st.m.get(v);if(i===undefined){i=st.a.length;st.a.push(v);st.m.set(v,i)}return '\u0001S'+i}
+   if((k=='geo'||k=='poly')&&Array.isArray(v)&&v.length>64){let i=st.o.get(v);if(i===undefined){i=st.a.length;st.a.push(v);st.o.set(v,i)}return '\u0001S'+i}return v})}
+ function unsnap(s){const st=E.ist;return JSON.parse(s,(k,v)=>typeof v=='string'&&v.charCodeAt(0)==1&&st?(Array.isArray(st.a[+v.slice(2)])?st.a[+v.slice(2)].slice():st.a[+v.slice(2)]):v)}
  const lockedSel=(ids)=>(ids||E.sel).some(id=>{const p=part(id);return p&&p.locked});
  const lockMsg=()=>{try{stat('Locked parts can be selected but not edited. Unlock them first (Ctrl+L).')}catch(e){}};
- function pushUndo(s){E.undo.push(s||snapshot());if(E.undo.length>(E.b.parts.some(p=>p.shape=='mesh')?12:80))E.undo.shift();E.redo=[]}
- function restore(s){const d=JSON.parse(s);E.b.parts=d.parts;E.b.models=d.models;E.sel=E.sel.filter(id=>part(id));rebuildAll();select(E.sel);explorer();save()}
+ function pushUndo(s){E.undo.push(s||snapshot());E.redo=[];let n=0;for(let i=E.undo.length-1;i>=0;i--){n+=E.undo[i].length;if(n>6e8){E.undo.splice(0,i+1);break}}}
+ function restore(s){const d=unsnap(s);E.b.parts=d.parts;E.b.models=d.models;E.sel=E.sel.filter(id=>part(id));rebuildAll();select(E.sel);explorer();save()}
  function undo(){if(!E.undo.length)return;E.redo.push(snapshot());restore(E.undo.pop())}
  function redo(){if(!E.redo.length)return;E.undo.push(snapshot());restore(E.redo.pop())}
  function readBack(final){E.sel.forEach(id=>{const m=E.meshes.get(id),p=part(id);if(!m||!p)return;p.pos=m.position.toArray().map(r4);const q=new T.Euler().setFromQuaternion(m.quaternion,'YXZ');p.rot=[deg(q.x),deg(q.y),deg(q.z)].map(v=>r4(v));if(Math.abs(Math.abs(p.rot[0])-180)<.01&&Math.abs(Math.abs(p.rot[2])-180)<.01){const y=180-p.rot[1];p.rot=[0,r4(y>180?y-360:y<-180?y+360:y),0]} /* a plain turn past 90 degrees comes out of Euler as [180,y,180]; keep it a plain turn so the floor plan reads the right heading */p.size=m.scale.toArray().map(r4);if(final&&E.b.env.snap&&E.tool=='scale'){const s=Math.max(.05,E.b.env.snap/4);p.size=p.size.map(v=>Math.max(.05,Math.round(v/s)*s))}});if(final){E.sel.forEach(id=>{const p=part(id);if(p)refreshPart(p)});attachGizmo()}}
@@ -369,7 +374,7 @@ function buildToolsState(){const t=$('#tools');if(!t||!E)return;t.querySelectorA
   btn('negate','Negate','Make parts cut holes when you Union (Ctrl+Alt+N)',negateSel);btn('separate','Separate','Split a Union back into its parts (Ctrl+Alt+U)',separate);sep();
   btn('del','Delete','Delete (Del)',deleteSel);btn('undo','Undo','Undo (Ctrl+Z)',undo);btn('redo','Redo','Redo (Ctrl+Y)',redo);sep();
   {const g=document.createElement('span');g.className='b3inc';g.title='Move and rotate increments. Type 0 for no snapping.';
-   g.innerHTML='<label class="pill" title="How far Move steps, in metres (0 = free)">'+LI('move')+'<input data-inc="d" type="number" min="0" step="0.05"><em>'+U.lu()+'</em></label><label class="pill" title="How far Rotate steps, in degrees (0 = free)">'+LI('rotate')+'<input data-inc="r" type="number" min="0" step="1"><em>\u00B0</em></label>';
+   g.innerHTML='<label class="pill" title="How far Move steps, in '+(U.imp()?'feet':'metres')+' (0 = free)">'+LI('move')+'<input data-inc="d" type="number" min="0" step="0.05"><em>'+U.lu()+'</em></label><label class="pill" title="How far Rotate steps, in degrees (0 = free)">'+LI('rotate')+'<input data-inc="r" type="number" min="0" step="1"><em>\u00B0</em></label>';
    const env=E.b.env,di=g.querySelector('[data-inc=d]'),ri=g.querySelector('[data-inc=r]');
    di.value=U.n(env.snap||0,3);ri.value=env.rsnap!==undefined?env.rsnap:((env.snap||0)?(env.snap>=1?45:env.snap>=.5?15:5):0);
    const apply=()=>{env.snap=Math.max(0,U.m(+di.value||0));env.rsnap=Math.max(0,+ri.value||0);applySnap();save()};
@@ -388,13 +393,17 @@ function buildToolsState(){const t=$('#tools');if(!t||!E)return;t.querySelectorA
 
  /* ---------- import a 3D model file (.glb .gltf .obj .stl .ply) ---------- */
  const MESH_CAP=40000;
- function simplifyTris(v,cap){let tris=v.length/9;if(tris<=cap)return v;let mn=[1e30,1e30,1e30],mx=[-1e30,-1e30,-1e30];for(let i=0;i<v.length;i+=3)for(let k=0;k<3;k++){mn[k]=Math.min(mn[k],v[i+k]);mx[k]=Math.max(mx[k],v[i+k])}
-  const ext=Math.max(mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2],1e-6);let g=Math.round(Math.sqrt(cap)*1.6),out=v;
-  for(let it=0;it<10;it++){const acc=new Map(),key=new Float64Array(v.length/3);
-   for(let i=0,n=0;i<v.length;i+=3,n++){const ix=Math.min(g-1,Math.floor((v[i]-mn[0])/ext*g)),iy=Math.min(g-1,Math.floor((v[i+1]-mn[1])/ext*g)),iz=Math.min(g-1,Math.floor((v[i+2]-mn[2])/ext*g)),k=ix+iy*g+iz*g*g;key[n]=k;let a=acc.get(k);if(!a){a=[0,0,0,0];acc.set(k,a)}a[0]+=v[i];a[1]+=v[i+1];a[2]+=v[i+2];a[3]++}
-   const o=[];for(let t=0;t<key.length;t+=3){const k0=key[t],k1=key[t+1],k2=key[t+2];if(k0==k1||k1==k2||k0==k2)continue;for(let c=0;c<3;c++){const a=acc.get(key[t+c]);o.push(a[0]/a[3],a[1]/a[3],a[2]/a[3])}}
-   out=Float32Array.from(o);if(out.length/9<=cap||g<8)break;g=Math.floor(g*.82)}
-  return out}
+ function simplifyTris(v,cap,uv){let tris=v.length/9;if(tris<=cap)return{v,uv};let mn=[1e30,1e30,1e30],mx=[-1e30,-1e30,-1e30];for(let i=0;i<v.length;i+=3)for(let k=0;k<3;k++){mn[k]=Math.min(mn[k],v[i+k]);mx[k]=Math.max(mx[k],v[i+k])}
+  const ext=Math.max(mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2],1e-6);let g=Math.round(Math.sqrt(cap)*1.6),out=v,outUv=uv;
+  const nv=v.length/3,uq=i=>{if(!uv)return 0;const a=Math.max(0,Math.min(1999,Math.floor(uv[i*2]*24)+1000)),b=Math.max(0,Math.min(1999,Math.floor(uv[i*2+1]*24)+1000));return a*2000+b};
+  for(let it=0;it<10;it++){const acc=new Map(),key=new Float64Array(nv);
+   for(let i=0,n=0;i<v.length;i+=3,n++){const ix=Math.min(g-1,Math.floor((v[i]-mn[0])/ext*g)),iy=Math.min(g-1,Math.floor((v[i+1]-mn[1])/ext*g)),iz=Math.min(g-1,Math.floor((v[i+2]-mn[2])/ext*g)),k=(ix+iy*g+iz*g*g)*4e6+uq(n);key[n]=k;let a=acc.get(k);if(!a){a=[0,0,0,0,0,0];acc.set(k,a)}a[0]+=v[i];a[1]+=v[i+1];a[2]+=v[i+2];a[3]++;if(uv){a[4]+=uv[n*2];a[5]+=uv[n*2+1]}}
+   const o=[],ou=[];for(let t=0;t<key.length;t+=3){const k0=key[t],k1=key[t+1],k2=key[t+2];if(k0==k1||k1==k2||k0==k2)continue;for(let c=0;c<3;c++){const a=acc.get(key[t+c]);o.push(a[0]/a[3],a[1]/a[3],a[2]/a[3]);if(uv)ou.push(a[4]/a[3],a[5]/a[3])}}
+   out=Float32Array.from(o);outUv=uv?Float32Array.from(ou):null;if(out.length/9<=cap||g<8)break;g=Math.floor(g*.82)}
+  return{v:out,uv:outUv}}
+ function packUV(uv){let u0=1e30,v0=1e30,u1=-1e30,v1=-1e30;for(let i=0;i<uv.length;i+=2){u0=Math.min(u0,uv[i]);u1=Math.max(u1,uv[i]);v0=Math.min(v0,uv[i+1]);v1=Math.max(v1,uv[i+1])}
+  const du=Math.max(1e-6,u1-u0),dv=Math.max(1e-6,v1-v0),q=new Uint16Array(uv.length);for(let i=0;i<uv.length;i+=2){q[i]=Math.round((uv[i]-u0)/du*65535);q[i+1]=Math.round((uv[i+1]-v0)/dv*65535)}
+  const u=new Uint8Array(q.buffer);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return{uv:btoa(s),uvr:[u0,v0,u0+du,v0+dv]}}
  function packMesh(v){let mn=[1e30,1e30,1e30],mx=[-1e30,-1e30,-1e30];for(let i=0;i<v.length;i+=3)for(let k=0;k<3;k++){mn[k]=Math.min(mn[k],v[i+k]);mx[k]=Math.max(mx[k],v[i+k])}
   const sz=[0,1,2].map(k=>Math.max(.001,mx[k]-mn[k])),q=new Int16Array(v.length);for(let i=0;i<v.length;i+=3)for(let k=0;k<3;k++)q[i+k]=Math.round(((v[i+k]-mn[k])/sz[k]-.5)*65534);
   const u=new Uint8Array(q.buffer);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return{mesh:btoa(s),size:sz,center:[0,1,2].map(k=>(mn[k]+mx[k])/2)}}
@@ -409,20 +418,21 @@ function buildToolsState(){const t=$('#tools');if(!t||!E)return;t.querySelectorA
    else{const g=new T.PLYLoader().parse(await file.arrayBuffer());obj=new T.Mesh(g,new T.MeshStandardMaterial({color:g.getAttribute('color')?0xffffff:0xbdbdbd}));zUp=true}
    obj.updateMatrixWorld(true);
    const groups=new Map();let total=0;const bb=new T.Box3(),tmp=new T.Vector3();
-   const addTri=(key,tr,a,b,c,m)=>{let G=groups.get(key);if(!G){G={col:key.split('|')[0],tr:+key.split('|')[1],v:[]};groups.set(key,G)}for(const pt of [a,b,c]){tmp.copy(pt).applyMatrix4(m);if(zUp){const y=tmp.y;tmp.y=tmp.z;tmp.z=-y}G.v.push(tmp.x,tmp.y,tmp.z);bb.expandByPoint(tmp)}total++};
+   const imgs=new Map(),texOut=[];const texId=mt=>{const mp=mt&&mt.map,im=mp&&mp.image;if(!im||!(im.width||im.videoWidth))return'';if(imgs.has(im))return imgs.get(im);if(texOut.length>=8){imgs.set(im,'');return''}try{const w=im.width||im.videoWidth,h=im.height||im.videoHeight,alpha=!!(mt.alphaTest>0||mt.transparent),k=Math.min(1,(alpha?512:1024)/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);const src=alpha?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.85),id=uid2();texOut.push({id,name:'Imported texture',src,flipY:!!mp.flipY});imgs.set(im,id);return id}catch(e){imgs.set(im,'');return''}};
+   const addTri=(key,tr,a,b,c,m,uvs)=>{let G=groups.get(key);if(!G){const kk=key.split('|');G={col:kk[0],tr:+kk[1],tex:kk[2]||'',v:[],uv:[]};groups.set(key,G)}for(const pt of [a,b,c]){tmp.copy(pt).applyMatrix4(m);if(zUp){const y=tmp.y;tmp.y=tmp.z;tmp.z=-y}G.v.push(tmp.x,tmp.y,tmp.z);bb.expandByPoint(tmp)}if(uvs)G.uv.push(...uvs);total++};
    obj.traverse(o=>{if(!o.isMesh||!o.geometry||!o.geometry.attributes.position)return;const g=o.geometry,pos=g.attributes.position,idx=g.index,m=o.matrixWorld,mats=Array.isArray(o.material)?o.material:[o.material],A=new T.Vector3(),Bv=new T.Vector3(),C=new T.Vector3();
-    const colOf=mt=>{const c=(mt&&mt.color)?'#'+mt.color.getHexString():'#bdbdbd';const tr=mt&&mt.transparent&&mt.opacity<1?Math.round((1-mt.opacity)*100)/100:0;return c+'|'+tr};
+    const uva=g.attributes.uv;const colOf=mt=>{const c=(mt&&mt.color)?'#'+mt.color.getHexString():'#bdbdbd';const tr=mt&&mt.transparent&&mt.opacity<1?Math.round((1-mt.opacity)*100)/100:0;return c+'|'+tr+'|'+(uva?texId(mt):'')};
     const ranges=g.groups&&g.groups.length&&mats.length>1?g.groups.map(x=>({s:x.start,c:x.count,m:mats[x.materialIndex]})):[{s:0,c:idx?idx.count:pos.count,m:mats[0]}];
-    ranges.forEach(r=>{const key=colOf(r.m);for(let i=r.s;i<r.s+r.c;i+=3){const i0=idx?idx.getX(i):i,i1=idx?idx.getX(i+1):i+1,i2=idx?idx.getX(i+2):i+2;A.fromBufferAttribute(pos,i0);Bv.fromBufferAttribute(pos,i1);C.fromBufferAttribute(pos,i2);addTri(key,0,A,Bv,C,m)}})});
+    ranges.forEach(r=>{const key=colOf(r.m);for(let i=r.s;i<r.s+r.c;i+=3){const i0=idx?idx.getX(i):i,i1=idx?idx.getX(i+1):i+1,i2=idx?idx.getX(i+2):i+2;A.fromBufferAttribute(pos,i0);Bv.fromBufferAttribute(pos,i1);C.fromBufferAttribute(pos,i2);const tid=key.split('|')[2],fy=tid?(texOut.find(x=>x.id==tid)||{}).flipY:false,U3=tid?[i0,i1,i2].map(ii=>[uva.getX(ii),fy?1-uva.getY(ii):uva.getY(ii)]).flat():null;addTri(key,0,A,Bv,C,m,U3)}})});
    if(!total)throw new Error('No shapes found in that file');
    let size=new T.Vector3();bb.getSize(size);const mxd=Math.max(size.x,size.y,size.z);let k=1;if(mxd>60)k=.001;if(mxd*k>40)k=4/mxd;else if(mxd*k<.05)k=1/mxd;
    const cx=(bb.min.x+bb.max.x)/2,cz=(bb.min.z+bb.max.z)/2,by=bb.min.y,t=E.orbit.target,snap=E.b.env.snap||.05,px=at?at[0]:Math.round(t.x/snap)*snap,pz=at?at[1]:Math.round(t.z/snap)*snap;
-   pushUndo();const base=file.name.replace(/\.[^.]+$/,''),ids=[],list=[...groups.values()].sort((a,b)=>b.v.length-a.v.length).slice(0,40);
+   pushUndo();E.b.textures=E.b.textures||[];texOut.forEach(t=>{E.b.textures.push({id:t.id,name:t.name,src:t.src})});const base=file.name.replace(/\.[^.]+$/,''),ids=[],list=[...groups.values()].sort((a,b)=>b.v.length-a.v.length).slice(0,40);
    const mid=list.length>1?uid2():null;if(mid){E.b.models=E.b.models||[];E.b.models.push({id:mid,name:base})}
    const sumTris=list.reduce((s,x)=>s+x.v.length/9,0);let kept=0;
    list.forEach((G,gi)=>{const v=Float32Array.from(G.v);for(let i=0;i<v.length;i+=3){v[i]=(v[i]-cx)*k;v[i+1]=(v[i+1]-by)*k;v[i+2]=(v[i+2]-cz)*k}
-    const cap=Math.max(300,Math.round(MESH_CAP*(v.length/9)/sumTris)),sv=simplifyTris(v,cap);if(sv.length<9)return;kept+=sv.length/9;const pk=packMesh(sv);
-    const p=newPart('block',{name:list.length>1?base+' '+(gi+1):base,shape:'mesh',mesh:pk.mesh,pos:[r4(px+pk.center[0]),r4(pk.center[1]),r4(pz+pk.center[2])],size:pk.size.map(r4),rot:[0,0,0],color:G.col,mat:'Plastic',tr:G.tr||0,model:mid||undefined});if(!mid)delete p.model;
+    const cap=Math.max(300,Math.round(MESH_CAP*(v.length/9)/sumTris)),sr=simplifyTris(v,cap,G.tex&&G.uv.length==v.length/3*2?Float32Array.from(G.uv):null),sv=sr.v;if(sv.length<9)return;kept+=sv.length/9;const pk=packMesh(sv),pu=sr.uv?packUV(sr.uv):null;
+    const p=newPart('block',{name:list.length>1?base+' '+(gi+1):base,shape:'mesh',mesh:pk.mesh,pos:[r4(px+pk.center[0]),r4(pk.center[1]),r4(pz+pk.center[2])],size:pk.size.map(r4),rot:[0,0,0],color:G.col,mat:'Plastic',tr:G.tr||0,model:mid||undefined});if(!mid)delete p.model;if(pu&&G.tex){p.uv=pu.uv;p.uvr=pu.uvr;p.tex=G.tex}
     E.b.parts.push(p);const m=makeMesh(p);E.scene.add(m);E.meshes.set(p.id,m);ids.push(p.id)});
    select(ids);save();E.dirty=true;
    stat('Imported '+file.name+': '+U.n(size.x*k)+' x '+U.n(size.y*k)+' x '+U.n(size.z*k)+' '+U.lu()+(total>kept?' (simplified from '+total+' to '+kept+' triangles so it saves properly)':''))}

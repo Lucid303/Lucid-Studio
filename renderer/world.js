@@ -160,7 +160,7 @@ function levelSel(){lvInit();const p=B(),s=document.createElement('select');s.st
 function roofSel(){const p=B(),s=document.createElement('select');s.style.cssText='padding:5px;border:1px solid var(--line);border-radius:8px';['none','flat','gable'].forEach(k=>s.add(new Option('Roof: '+k,k)));s.value=p.roof||'none';s.onchange=()=>{p.roof=s.value;save();draw()};$('#tools').append(s)}
 function ghost(g,T){const p=B();if(!p.lv||p.lv.length<2)return;lvSync();g.globalAlpha=.18;g.strokeStyle=TC().ink;g.lineWidth=.12*V.s;p.lv.forEach((l,i)=>{if(i==p.cl)return;l.walls.forEach(w=>{const a=T(w.a),b=T(w.b);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()})});g.globalAlpha=1}
 function impDxf(){if(B().type!='plan')return;const f=document.createElement('input');f.type='file';f.accept='.dxf';f.onchange=()=>{const r=new FileReader();r.onload=async ()=>{
- const k={mm:.001,cm:.01,m:1}[((await askText('What unit is the drawing in? Type mm, cm or m','mm'))||'').trim().toLowerCase()];if(!k)return alert('Unit not recognised.');
+ const k={mm:.001,cm:.01,m:1,ft:.3048,in:.0254}[((await askText('What unit is the drawing in? Type mm, cm, m, ft or in',U.imp()?'in':'mm'))||'').trim().toLowerCase()];if(!k)return alert('Unit not recognised.');
  const L=r.result.split(/\r?\n/),SG=[];let c=null;
  const fl=()=>{if(!c)return;if(c.t=='LINE'){if(c.v.length==2)SG.push([c.v[0].slice(),c.v[1].slice()])}else{for(let j=0;j<c.v.length-1;j++)SG.push([c.v[j].slice(),c.v[j+1].slice()]);if(c.cl&&c.v.length>2)SG.push([c.v[c.v.length-1].slice(),c.v[0].slice()])}c=null};
  for(let i=0;i+1<L.length;i+=2){const code=L[i].trim(),v=L[i+1].trim();if(code=='0'){fl();if(v=='LINE'||v=='LWPOLYLINE')c={t:v,v:[],cl:0};continue}if(!c)continue;
@@ -319,7 +319,7 @@ function crumbs(add){const c=bchain(B());if(c.length<2)return;const t=document.g
 /* ---------- v1.9: blueprint image overlay (opacity, move, scale) ---------- */
 function curUnder(){const p=B();if(p.type!='plan')return null;lvInit();return p.lv[p.cl].under||null}
 function impPlan(file){const go=f=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=async ()=>{const c=document.createElement('canvas'),k=Math.min(1,2400/Math.max(im.width,im.height));c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-  const wd=parseFloat((await askText('How wide is this plan in real life, in meters? (you can fix the scale later with Set scale)','10')))||10;lvInit();const p=B();p.lv[p.cl].under={src:c.toDataURL('image/jpeg',.88),x:Math.round((-V.ox/V.s+.5)*10)/10,y:Math.round((-V.oy/V.s+.5)*10)/10,w:wd,op:.5,mul:true};tool='imgmove';save();tools();draw()};im.src=r.result};r.readAsDataURL(f)};
+  let wd=parseFloat((await askText('How wide is this plan in real life, in '+U.word()+'? (you can fix the scale later with Set scale)',String(U.n(10)))))||U.n(10);wd=U.m(wd);lvInit();const p=B();p.lv[p.cl].under={src:c.toDataURL('image/jpeg',.88),x:Math.round((-V.ox/V.s+.5)*10)/10,y:Math.round((-V.oy/V.s+.5)*10)/10,w:wd,op:.5,mul:true};tool='imgmove';save();tools();draw()};im.src=r.result};r.readAsDataURL(f)};
  if(typeof File!='undefined'&&file instanceof File){go(file);return}const f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=()=>{if(f.files[0])go(f.files[0])};f.click()}
 function underDraw(g,uu){const u=uu||curUnder();if(!u||u.hide)return;let im=UC[u.src];if(!im){im=UC[u.src]=new Image();im.onload=draw;im.src=u.src;return}if(!im.complete)return;
  g.globalAlpha=(u.op==null?.5:u.op)*(window.__fop==null?1:window.__fop);if(u.mul!==false)g.globalCompositeOperation='multiply';g.drawImage(im,V.ox+u.x*V.s,V.oy+u.y*V.s,u.w*V.s,u.w*V.s*im.height/im.width);g.globalCompositeOperation='source-over';g.globalAlpha=1}
@@ -329,12 +329,12 @@ function exportMenu(b){const r=b.getBoundingClientRect(),pic=f=>()=>{const keep=
 function imgTools(add){const u=curUnder();const ib=add('Import',()=>importMenu(ib));ib.title='Import a picture, a Space Planner file or a DXF drawing';const eb=add('Export',()=>exportMenu(eb));eb.title='Export this plan as CAD, vector or picture';if(!u)return;const t=document.getElementById('tools');
  const lab=document.createElement('label');lab.style.cssText='display:flex;align-items:center;gap:6px;font-size:12px';lab.append('Opacity');const r=document.createElement('input');r.type='range';r.min=5;r.max=100;r.value=Math.round((u.op==null?.5:u.op)*100);r.style.cssText='width:110px;padding:0';r.oninput=()=>{u.op=r.value/100;draw()};r.onchange=()=>save();lab.append(r);t.append(lab);
  add('Move image',()=>{tool='imgmove';calA=null;tools()},tool=='imgmove');add('Set scale',()=>{tool='imgcal';calA=null;stat('Click two points on the image whose real distance you know');tools()},tool=='imgcal');
- add('Set width',async ()=>{const v=parseFloat((await askText('New width of the image in meters',u.w.toFixed(2))));if(v>0){u.w=v;save();draw()}});
+ add('Set width',async ()=>{const v=parseFloat((await askText('New width of the image in '+U.word(),String(U.n(u.w)))));if(v>0){u.w=U.m(v);save();draw()}});
  add(u.mul===false?'Blend: off':'Blend: on',()=>{u.mul=u.mul===false;save();tools();draw()}).title='When on, white parts of the image become see-through';
  add(u.hide?'Show image':'Hide image',()=>{u.hide=!u.hide;save();tools();draw()});add('Remove image',async ()=>{if((await askYes('Remove the image from this floor?'))){lvInit();delete B().lv[B().cl].under;tool='wall';save();tools();draw()}})}
 let calA=null;
 async function imgCal(w){const u=curUnder();if(!u)return;if(!calA){calA=[w[0],w[1]];stat('Now click the second point (Esc cancels)');draw();return}const d=Math.hypot(w[0]-calA[0],w[1]-calA[1]);if(d<.05)return;
- const real=parseFloat((await askText('Real distance between the two points, in meters?','3')));if(real>0){const k=real/d;u.x=calA[0]-(calA[0]-u.x)*k;u.y=calA[1]-(calA[1]-u.y)*k;u.w*=k;save();stat('Image scaled')}calA=null;draw()}
+ let real=parseFloat((await askText('Real distance between the two points, in '+U.word()+'?',String(U.n(3)))));if(real>0){real=U.m(real);const k=real/d;u.x=calA[0]-(calA[0]-u.x)*k;u.y=calA[1]-(calA[1]-u.y)*k;u.w*=k;save();stat('Image scaled')}calA=null;draw()}
 function calDraw(g,T){if(!calA)return;const t=T(calA);g.fillStyle=TC().danger;g.beginPath();g.arc(t[0],t[1],6,0,6.3);g.fill()}
 addEventListener('keydown',e=>{if(e.key=='Escape'&&calA){calA=null;draw()}});
 addEventListener('paste',e=>{if(B().type!='plan')return;const f=[...((e.clipboardData||{}).files||[])].find(f=>f.type.startsWith('image/'));if(f)impPlan(f)});

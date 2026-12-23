@@ -1,4 +1,4 @@
-LUCID STUDIO v1.29.0
+LUCID STUDIO v1.30.0
 
 GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
 1. Make a new GitHub repository (private is fine).
@@ -7,8 +7,13 @@ GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
    if it is missing, click Add file > Create new file, type  .github/workflows/build.yml
    as the name, and paste in the text of build-workflow-copy.yml.
 4. Open the Actions tab. The build starts by itself (or click Build Lucid Studio > Run workflow).
-5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.29.0.exe).
+5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.30.0.exe).
 Every time you upload a new version, GitHub rebuilds it.
+
+WHAT'S NEW IN 1.30.0
+- Imported models keep their textures (glb files). Textures are stored once per build and shared.
+- 3D Build undo has no step limit (it only trims the oldest steps if the history gets enormous).
+- All remaining measurements follow Metric/Imperial: image scale prompts, room area on the plan, tooltips.
 
 WHAT'S NEW IN 1.29.0
 - Taskbar icon: new app id, old pins rewritten, window icon set directly, Windows icon cache refreshed. If the old picture still shows, unpin once and pin again.
