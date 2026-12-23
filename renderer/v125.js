@@ -68,7 +68,7 @@
  function planBar(){const t=$('#tools');if(!t)return;
   const wb=[...t.querySelectorAll('button')].find(b=>/\b(World|Local)\b/.test(b.textContent));
   if(wb&&!t.querySelector('.p2inc')){const g=document.createElement('span');g.className='p2inc';
-   g.innerHTML='<label class="pill" title="How far Move steps, in '+(U.imp()?'feet':'metres')+' (0 = free)">'+LI('move')+'<input data-k="inc" type="number" min="0" step="0.05"><em>'+U.lu()+'</em></label><label class="pill" title="How far Rotate steps, in degrees (0 = free)">'+LI('rotate')+'<input data-k="rinc" type="number" min="0" step="1"><em>\u00B0</em></label>';
+   g.innerHTML='<span class="pw"><label class="pill" title="How far Move steps, in '+(U.imp()?'feet':'metres')+' (0 = free)">'+LI('move')+'<input data-k="inc" type="number" min="0" step="0.05"><em>'+U.lu()+'</em></label><span class="lb">Move step</span></span><span class="pw"><label class="pill" title="How far Rotate steps, in degrees (0 = free)">'+LI('rotate')+'<input data-k="rinc" type="number" min="0" step="1"><em>\u00B0</em></label><span class="lb">Rotate step</span></span>';
    g.querySelectorAll('input').forEach(i=>{const L=i.dataset.k=='inc';i.value=L?U.n(P2.inc||0,3):(P2[i.dataset.k]||0);i.onchange=()=>{P2[i.dataset.k]=Math.max(0,L?U.m(+i.value||0):(+i.value||0));keepP2()};i.onkeydown=e=>{e.stopPropagation();if(e.key=='Enter')i.blur()}});
    wb.after(g);
    const sp=document.createElement('span');sp.className='rsep';g.after(sp)}

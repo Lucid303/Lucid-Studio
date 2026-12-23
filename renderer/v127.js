@@ -28,14 +28,14 @@
  const _t=window.tools;window.tools=function(){const r=_t.apply(this,arguments);later();return r};
 
  /* one row toolbar for the 3D build and the 2D plan: when it does not fit, drop the labels and tighten up */
- const css=document.createElement('style');css.textContent=`body[data-bt=build] #tools,body[data-bt=plan] #tools{flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none}
+ const css=document.createElement('style');css.textContent=`body[data-bt=build] #tools,body[data-bt=plan] #tools{flex-wrap:wrap!important;overflow:visible!important;height:auto!important;row-gap:2px}
  body[data-bt=build] #tools::-webkit-scrollbar,body[data-bt=plan] #tools::-webkit-scrollbar{display:none}
  body[data-bt=build] #tools>*,body[data-bt=plan] #tools>*{flex:none}
  #tools.cmp{gap:1px!important;padding-left:6px!important;padding-right:6px!important}#tools.cmp .rbn,#tools.cmp .rbn.sm{min-width:32px!important;width:32px;height:38px!important;padding:4px!important}#tools.cmp .rbn .lb{display:none!important}#tools.cmp .rbn .li{width:20px;height:20px}
  #tools.cmp .rsep{margin:0 2px!important}#tools.cmp .pill input{width:34px}#tools.cmp .pill{padding:0 8px 0 6px!important;gap:4px!important}#tools.cmp .p2inc,#tools.cmp .b3inc{gap:4px}`;
  document.head.append(css);
  let fq=0;const fit=()=>{fq=0;const t=document.getElementById('tools');if(!t)return;const bt=document.body.dataset.bt;if(bt!='build'&&bt!='plan'){t.classList.remove('cmp');return}
-  t.classList.remove('cmp');if(t.scrollWidth>t.clientWidth+1)t.classList.add('cmp')};
+  t.classList.remove('cmp')};
  const fitLater=()=>{if(!fq)fq=requestAnimationFrame(fit)};
  const bind=()=>{const t=document.getElementById('tools');if(!t||t.__fit)return;t.__fit=1;new ResizeObserver(fitLater).observe(t);new MutationObserver(fitLater).observe(t,{childList:true})};
  bind();addEventListener('resize',fitLater);fitLater();

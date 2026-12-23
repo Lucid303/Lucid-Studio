@@ -21,9 +21,10 @@ function startMenuShortcut(){try{const self=process.env.PORTABLE_EXECUTABLE_FILE
  ilog('start menu + icon: '+ico+' target '+self);refreshIconCache()}catch(e){ilog('shortcut error '+e.message)}}
 /* once per version, ask Windows to rebuild its icon cache so the taskbar shows the new picture */
 function refreshIconCache(){try{const mark=path.join(app.getPath('userData'),'icon-cache-'+app.getVersion()+'.txt');if(fs.existsSync(mark))return;fs.writeFileSync(mark,'1');const cp=require('child_process');const sys=process.env.SystemRoot||'C:\\Windows';const p=cp.spawn(path.join(sys,'System32','ie4uinit.exe'),['-show'],{detached:true,stdio:'ignore',windowsHide:true});p.on('error',()=>{});p.unref();ilog('icon cache refresh requested')}catch(e){ilog('cache refresh failed '+e.message)}}
-app.whenReady().then(()=>{startMenuShortcut();win=new BrowserWindow({width:1400,height:900,minWidth:900,minHeight:560,title:'Lucid Studio',frame:false,icon:(process.platform==='win32'&&icoPath())||path.join(__dirname,'build','icon.png'),autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.js'),nodeIntegrationInSubFrames:true}});try{if(process.platform==='win32'){const ip=icoPath();if(ip){const {nativeImage}=require('electron');const ni=nativeImage.createFromPath(ip);if(!ni.isEmpty()){win.setIcon(ni);ilog('window icon set from '+ip)}else ilog('icon image was empty')}}}catch(e){ilog('setIcon failed '+e.message)}
+app.whenReady().then(()=>{try{uncleanStart=fs.existsSync(flagFile());fs.writeFileSync(flagFile(),String(Date.now()))}catch(e){}startMenuShortcut();win=new BrowserWindow({width:1400,height:900,minWidth:900,minHeight:560,title:'Lucid Studio',frame:false,icon:(process.platform==='win32'&&icoPath())||path.join(__dirname,'build','icon.png'),autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.js'),nodeIntegrationInSubFrames:true}});try{if(process.platform==='win32'){const ip=icoPath();if(ip){const {nativeImage}=require('electron');const ni=nativeImage.createFromPath(ip);if(!ni.isEmpty()){win.setIcon(ni);ilog('window icon set from '+ip)}else ilog('icon image was empty')}}}catch(e){ilog('setIcon failed '+e.message)}
  try{const self=process.env.PORTABLE_EXECUTABLE_FILE;if(process.platform==='win32'&&self)win.setAppDetails({appId:AUMID,appIconPath:icoPath()||self,appIconIndex:0,relaunchCommand:'"'+self+'"',relaunchDisplayName:'Lucid Studio'})}catch(e){}
  try{session.defaultSession.setSpellCheckerLanguages(['en-US'])}catch(e){}
+ try{win.webContents.on('render-process-gone',(e,d)=>{crashedThisRun=true;autosave(lastTxt,true,'crash');try{fs.appendFileSync(path.join(app.getPath('userData'),'crash-log.txt'),new Date().toISOString()+' renderer gone: '+(d&&d.reason)+'\n')}catch(x){}setTimeout(()=>{try{win.reload()}catch(x){}},800)});win.on('unresponsive',()=>{autosave(lastTxt,true,'hang')})}catch(e){}
  /* right-clicking a misspelled word shows spelling suggestions; any other right-click goes back to the app's own menu */
  win.webContents.on('context-menu',(ev,p)=>{if(p.misspelledWord){const items=(p.dictionarySuggestions||[]).slice(0,6).map(s=>({label:s,click:()=>win.webContents.replaceMisspelling(s)}));
   if(!items.length)items.push({label:'No suggestions',enabled:false});items.push({type:'separator'},{label:'Add "'+p.misspelledWord+'" to dictionary',click:()=>win.webContents.session.addWordToSpellCheckerDictionary(p.misspelledWord)});Menu.buildFromTemplate(items).popup({window:win})}
@@ -32,9 +33,26 @@ app.whenReady().then(()=>{startMenuShortcut();win=new BrowserWindow({width:1400,
 app.on('window-all-closed',()=>{try{fs.writeFileSync(path.join(app.getPath('userData'),'taskbar-icon-log.txt'),iconLog.join('\n'))}catch(e){}app.quit()});
 
 /* backup drive: every save goes to the chosen folder (latest + timestamped copies) */
+/* ---------- automatic local copies (7 days), crash safety ---------- */
+const zlib=require('zlib'),crypto=require('crypto');
+const asDir=()=>{const d=path.join(app.getPath('userData'),'autosaves');try{fs.mkdirSync(d,{recursive:true})}catch(e){}return d};
+let lastTxt='',lastAuto=0,lastHash='',crashedThisRun=false,uncleanStart=false;
+const flagFile=()=>path.join(app.getPath('userData'),'running.flag');
+function pruneAutosaves(){try{const d=asDir(),now=Date.now(),L=fs.readdirSync(d).filter(f=>/^autosave-.*\.json\.gz$/.test(f)).map(f=>({f,t:fs.statSync(path.join(d,f)).mtimeMs})).sort((a,b)=>b.t-a.t),seen=new Set();
+ L.forEach(x=>{const age=now-x.t;let k;if(age>7*864e5){try{fs.unlinkSync(path.join(d,x.f))}catch(e){}return}
+  k=age<72e5?'a'+Math.floor(age/6e5):age<864e5?'b'+Math.floor(age/36e5):'c'+Math.floor(age/216e5);if(/crash|hang/.test(x.f))return;if(seen.has(k)){try{fs.unlinkSync(path.join(d,x.f))}catch(e){}}else seen.add(k)})}catch(e){}}
+function autosave(txt,force,tag){try{if(!txt)return;const n=Date.now();if(!force&&n-lastAuto<6e5)return;const h=crypto.createHash('md5').update(txt).digest('hex');if(h===lastHash&&!force)return;lastHash=h;lastAuto=n;
+ const name='autosave-'+new Date(n).toISOString().replace(/[:.]/g,'-').slice(0,19)+(tag?'-'+tag:'')+'.json.gz';try{fs.writeFileSync(path.join(asDir(),name),zlib.gzipSync(Buffer.from(txt)));pruneAutosaves()}catch(x){}}catch(e){}}
+ipcMain.handle('listAutosaves',()=>{try{const d=asDir();return fs.readdirSync(d).filter(f=>/^autosave-.*\.json\.gz$/.test(f)).map(f=>{const s=fs.statSync(path.join(d,f));const t=(f.match(/-(crash|hang|memory|manual)\.json\.gz$/)||[])[1];return{name:f,time:s.mtimeMs,size:s.size,tag:t||''}}).sort((a,b)=>b.time-a.time)}catch(e){return[]}});
+ipcMain.handle('readAutosave',(e,n)=>{try{if(!/^autosave-[\w-]+\.json\.gz$/.test(n))return null;return zlib.gunzipSync(fs.readFileSync(path.join(asDir(),n))).toString('utf8')}catch(x){return null}});
+ipcMain.handle('autosaveNow',()=>{autosave(lastTxt,true,'manual');return true});
+ipcMain.handle('openAutosaves',()=>{shell.openPath(asDir());return true});
+ipcMain.handle('crashInfo',()=>{let t=0;try{t=fs.statSync(path.join(app.getPath('userData'),'studio-local.json')).mtimeMs}catch(e){}const u=uncleanStart||crashedThisRun;uncleanStart=false;crashedThisRun=false;return{unclean:u,time:t}});
+process.on('uncaughtException',err=>{try{autosave(lastTxt,true,'crash');fs.appendFileSync(path.join(app.getPath('userData'),'crash-log.txt'),new Date().toISOString()+' '+(err&&err.stack||err)+'\n')}catch(e){}});
+app.on('before-quit',()=>{try{autosave(lastTxt,true,'');fs.unlinkSync(flagFile())}catch(e){}});
 ipcMain.handle('dirStatus',()=>{const d=cfg().dir;return d&&fs.existsSync(d)?d:null});
 ipcMain.handle('pickDir',async()=>{const r=await dialog.showOpenDialog(win,{title:'Choose a folder on your flash drive',properties:['openDirectory','createDirectory']});if(r.canceled)return null;setCfg({dir:r.filePaths[0]});return r.filePaths[0]});
-ipcMain.handle('backup',(e,txt)=>{try{fs.writeFileSync(path.join(app.getPath('userData'),'studio-local.json'),txt)}catch(x){}
+ipcMain.handle('backup',(e,txt)=>{try{fs.writeFileSync(path.join(app.getPath('userData'),'studio-local.json'),txt)}catch(x){}lastTxt=txt;autosave(txt);
  const d=cfg().dir;if(!d||!fs.existsSync(d))return{ok:false};
  try{fs.writeFileSync(path.join(d,'studio-latest.json'),txt);const n=Date.now();
   if(n-lastStamp>120000){lastStamp=n;fs.writeFileSync(path.join(d,'studio-backup-'+new Date().toISOString().replace(/[:.]/g,'-').slice(0,19)+'.json'),txt);
@@ -54,7 +72,7 @@ async function diag(repo,st){
 ipcMain.handle('checkUpdate',async()=>{const repo=cfg().repo;if(!repo)return{repo:null,cur:app.getVersion()};try{const r=await fetch('https://api.github.com/repos/'+repo+'/releases/latest',{headers:{'User-Agent':'Lucid-Studio','Accept':'application/vnd.github+json'}});if(!r.ok)return{repo,cur:app.getVersion(),error:await diag(repo,r.status)};const j=await r.json();return{repo,cur:app.getVersion(),tag:String(j.tag_name||'').replace(/^v/,''),url:j.html_url}}catch(e){return{repo,cur:app.getVersion(),error:'Could not reach GitHub: '+e.message}}});
 
 /* one-click update: download the new exe from the newest GitHub Release, then a tiny helper script swaps it in and restarts the app (portable exe only) */
-ipcMain.handle('installUpdate',async()=>{
+ipcMain.handle('installUpdate',async()=>{try{fs.unlinkSync(flagFile())}catch(e){}
  const repo=cfg().repo,self=process.env.PORTABLE_EXECUTABLE_FILE,fail=reason=>({ok:false,reason});
  if(process.platform!=='win32'||!self)return fail('Automatic update only works in the built exe. Opening the download page instead.');
  if(!repo)return fail('No update repository set (Settings > Updates).');

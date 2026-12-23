@@ -17,12 +17,13 @@
  const needThree=()=>window.THREE?Promise.resolve():(window.__b3vendor?window.__b3vendor():new Promise((res,rej)=>{const s=document.createElement('script');s.src='vendor/three.min.js';s.onload=res;s.onerror=rej;document.head.append(s)}));
  function wedgeGeo(){const g=new THREE.BufferGeometry(),A=[-.5,0,-.5],B=[.5,0,-.5],C=[.5,0,.5],D=[-.5,0,.5],B2=[.5,1,-.5],C2=[.5,1,.5];
   const tris=[A,C,B, A,D,C, B,C,C2, B,C2,B2, A,B2,C2, A,C2,D, A,B,B2, D,C2,C];g.setAttribute('position',new THREE.Float32BufferAttribute(tris.flat(),3));g.computeVertexNormals();return g}
+ function meshGeo(p){const b=atob(p.mesh),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);const q=new Int16Array(u.buffer,0,u.byteLength>>1),a=new Float32Array(q.length);for(let i=0;i<q.length;i++)a[i]=q[i]/65534;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(a,3));g.computeVertexNormals();return g}
  function thumb(rec){
-  const key=JSON.stringify([rec.name,rec.w,rec.d,rec.h,rec.shape,rec.parts,rec.col]);if(cache[key])return cache[key];
+  const key=JSON.stringify([rec.name,rec.w,rec.d,rec.h,rec.shape,(rec.parts||[]).map(p=>p.mesh?Object.assign({},p,{mesh:p.mesh.length+p.mesh.slice(0,24),uv:0,tx:p.tx?p.tx.length:0}):p),rec.col]);if(cache[key])return cache[key];
   if(!window.THREE)return '';
   if(!R){R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});R.setSize(144,144);R.setPixelRatio(1);R.setClearColor(0x000000,0)}
   const sc=new THREE.Scene(),grp=new THREE.Group();sc.add(grp);
-  recParts(rec).forEach(p=>{const sh=p.shape||'box';const geo=sh=='cyl'?new THREE.CylinderGeometry(.5,.5,1,22):sh=='wedge'?wedgeGeo():new THREE.BoxGeometry(1,1,1);
+  recParts(rec).forEach(p=>{const sh=p.shape||'box';const geo=sh=='mesh'&&p.mesh?meshGeo(p):sh=='cyl'?new THREE.CylinderGeometry(.5,.5,1,22):sh=='wedge'?wedgeGeo():new THREE.BoxGeometry(1,1,1);
    const col=p.col?hex2(p.col):(rec.col&&/^#/.test(rec.col)?rec.col:'#d4b88c');
    const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:col,roughness:.7,metalness:0}));m.scale.set(Math.max(.02,p.w),Math.max(.02,p.h),Math.max(.02,p.d));
    m.position.set(p.ox||0,(p.oz||0)+p.h/2-(sh=='wedge'?p.h/2:0),p.oy||0);if(sh=='wedge')m.position.y=(p.oz||0);m.rotation.y=-(p.r||0)*Math.PI/180;grp.add(m)});
