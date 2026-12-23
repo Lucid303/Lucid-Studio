@@ -122,7 +122,7 @@
   if(b.link)syncPlan(b,true);
   rebuildAll();lighting();applySnap();setTool('select');explorer();props();buildTools();sidePanel();loop()}
  function resize(){const h=$('#b3v');if(!h||!E)return;const w=h.clientWidth,hh=h.clientHeight;E.renderer.setSize(w,hh,false);E.camera.aspect=w/Math.max(1,hh);E.camera.updateProjectionMatrix();E.dirty=true}
- function loop(){if(!E)return;const k=E.keys;if(E.rmb&&Object.keys(k).length){const sp=(k.ctrl?3:1)*.12,d=new T.Vector3();E.camera.getWorldDirection(d);const r=new T.Vector3().crossVectors(d,E.camera.up).normalize(),mv=new T.Vector3();
+ function loop(){if(!E)return;const k=E.keys;if(E.rmb&&Object.keys(k).length){const sp=(k.ctrl?3:k.alt?.25:1)*.12,d=new T.Vector3();E.camera.getWorldDirection(d);const r=new T.Vector3().crossVectors(d,E.camera.up).normalize(),mv=new T.Vector3();
    if(k.w)mv.add(d);if(k.s)mv.sub(d);if(k.d)mv.add(r);if(k.a)mv.sub(r);if(k.e||k.space)mv.y+=1;if(k.q||k.shift)mv.y-=1;mv.multiplyScalar(sp);E.camera.position.add(mv);E.orbit.target.add(mv);E.orbit.update();E.dirty=true}
   if(E.dirty){E.dirty=false;updateScaleHandles();E.renderer.render(E.scene,E.camera)}E.raf=requestAnimationFrame(loop)}
  function lighting(){const e=E.b.env,h=((e.sun%24)+24)%24,el=Math.sin((h-6)/12*Math.PI),az=(h-6)/12*Math.PI;const pos=new T.Vector3(Math.cos(az)*50,Math.max(el,.03)*60+3,30);E.sun.position.copy(pos);E.sun.intensity=Math.max(.04,el)*.85;E.sun.castShadow=!!e.shadows&&el>.02;
@@ -538,7 +538,7 @@ function buildToolsState(){const t=$('#tools');if(!t||!E)return;t.querySelectorA
   const e=makePiece(ps,name);S.myFurn=(S.myFurn||[]).filter(x=>x.name!=name).concat([e]);save();stat('Saved "'+name+'" in your Toolbox')}
  /* ---------- keyboard ---------- */
  function keydown(e){if(!E||B().type!='build')return;const tg=e.target&&e.target.tagName;if(tg=='INPUT'||tg=='TEXTAREA'||tg=='SELECT')return;const k=e.key.toLowerCase(),c=e.ctrlKey||e.metaKey;
-  if(e.key=='Control')E.keys.ctrl=1;if(e.key=='Shift')E.keys.shift=1;
+  if(e.key=='Control')E.keys.ctrl=1;if(e.key=='Alt'){E.keys.alt=1;if(E.rmb)e.preventDefault()}if(e.key=='Shift')E.keys.shift=1;
   if(E.rmb&&((('wasdqe'.includes(k)&&k.length==1))||e.key==' ')){E.keys[e.key==' '?'space':k]=1;e.preventDefault();e.stopImmediatePropagation();return}
   let h=true;
   if(c&&e.altKey&&k=='g')csg('u');else if(c&&e.altKey&&k=='i')csg('i');else if(c&&e.altKey&&k=='n')negateSel();else if(c&&e.altKey&&k=='u')separate();else if(c&&k=='x'){copy();deleteSel()}else if(c&&k=='l')lockSel();
