@@ -176,12 +176,10 @@ html body #gear:hover{background:var(--acs,#e8f1fb)!important;border-color:var(-
    const sec=(t,d)=>{const s=document.createElement('div');s.className='sec';s.innerHTML='<b>'+t+'</b>'+(d?'<div style="color:var(--mut);margin-bottom:8px">'+d+'</div>':'');body.append(s);return s};
    const radio=(s,name,val,label,sub,on,fn)=>{const l=document.createElement('label');l.className='row';l.style.cssText='align-items:center;gap:10px;cursor:pointer';l.innerHTML='<input type="radio" name="'+name+'" '+(on?'checked':'')+' style="margin:0;flex:none;width:16px;height:16px"><span><b style="display:inline;margin:0">'+label+'</b><br><span style="color:var(--mut);font-size:12px">'+sub+'</span></span>';l.querySelector('input').onchange=fn;s.append(l)};
    const check=(s,label,sub,on,fn)=>{const l=document.createElement('label');l.className='row';l.style.cssText='align-items:center;gap:10px;cursor:pointer';l.innerHTML='<input type="checkbox" '+(on?'checked':'')+' style="margin:0;flex:none;width:16px;height:16px"><span><b style="display:inline;margin:0">'+label+'</b><br><span style="color:var(--mut);font-size:12px">'+sub+'</span></span>';l.querySelector('input').onchange=e=>fn(e.target.checked);s.append(l)};
-   const s1=sec('When a side panel is minimized');
-   radio(s1,'lvl','icons','Show icons','',P.lvl=='icons',()=>{P.lvl='icons';keep();apply()});
-   radio(s1,'lvl','edge','Hide it completely','',P.lvl=='edge',()=>{P.lvl='edge';keep();apply()});
-   const s2=sec('Auto-hide');
-   check(s2,'Auto-hide the left panel (Library)','',P.ahL,v=>{P.ahL=v;keep();apply()});
-   check(s2,'Auto-hide the right panel (Details)','',P.ahR,v=>{P.ahR=v;keep();apply()});
+   const s1=sec('How the Sidebar is shown'),mode=P.ahL&&P.ahR?'auto':P.lvl=='edge'?'edge':'icons',setMode=m=>{if(m=='auto'){P.ahL=P.ahR=true}else{P.ahL=P.ahR=false;P.lvl=m}keep();apply()};
+   radio(s1,'sbm','icons','Show icons','',mode=='icons',()=>setMode('icons'));
+   radio(s1,'sbm','edge','Hide completely','',mode=='edge',()=>setMode('edge'));
+   radio(s1,'sbm','auto','Auto hide','',mode=='auto',()=>setMode('auto'));
    renderProfiles(body,render);const rr=document.createElement('div');rr.className='row';body.append(rr);const rs=document.createElement('button');rs.textContent='Reset the panels';rs.onclick=()=>{P=Object.assign(P,{l:'open',r:'open',lvl:'icons',ahL:false,ahR:false,f:'all'});keep();apply();decorate();render()};rr.append(rs)};
   btn.onclick=render;if(tab==='appearance')render()};
 

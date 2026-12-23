@@ -82,10 +82,10 @@ function furnSel(){const t=$('#tools'),fb=[...t.querySelectorAll('button')].find
  const b=document.createElement('button');b.textContent='Turn (R)';b.onclick=()=>{frot^=1;tool='furn';tools()};if(frot)b.className='on';t.append(b)}
 function furnMenu(btn){const r=btn.getBoundingClientRect();showMenu(r.left,r.bottom+2,Object.keys(FU).map(k=>({t:k+'  ('+FU[k][0]+' x '+FU[k][1]+' m)',f:()=>{fsel=k;tool='furn';tools()}})))}
 function placeFurn(w,ev){const d=FU[fsel],sh=ev&&ev.shiftKey;snap();(B().furn=B().furn||[]).push({k:fsel,x:sh?Math.round(w[0]/.25)*.25:Math.round(w[0]*100)/100,y:sh?Math.round(w[1]/.25)*.25:Math.round(w[1]*100)/100,w:d[0],d:d[1],h:d[2],r:frot?90:0});save();draw()}
-function inFurn(f,w){const a=-(f.r||0)*Math.PI/180,dx=w[0]-f.x,dy=w[1]-f.y,lx=dx*Math.cos(a)-dy*Math.sin(a),ly=dx*Math.sin(a)+dy*Math.cos(a);return Math.abs(lx)<=f.w/2&&Math.abs(ly)<=f.d/2}
+function inFurn(f,w){if(f.h2)return false;const a=-(f.r||0)*Math.PI/180,dx=w[0]-f.x,dy=w[1]-f.y,lx=dx*Math.cos(a)-dy*Math.sin(a),ly=dx*Math.sin(a)+dy*Math.cos(a);return Math.abs(lx)<=f.w/2&&Math.abs(ly)<=f.d/2}
 function rotPt(p,f){const a=(f.r||0)*Math.PI/180,dx=p[0]-f.x,dy=p[1]-f.y;return[f.x+dx*Math.cos(a)-dy*Math.sin(a),f.y+dx*Math.sin(a)+dy*Math.cos(a)]}
 function eraseFurn(w){const L=B().furn||[];let i=-1;for(let j=L.length-1;j>=0;j--)if(inFurn(L[j],w)){i=j;break}if(i<0)return false;L.splice(i,1);return true}
-function drawFurn(g,T){(B().furn||[]).forEach((f,i)=>{const c=T([f.x,f.y]),pw=f.w*V.s,pd=f.d*V.s;g.save();g.translate(c[0],c[1]);g.rotate((f.r||0)*Math.PI/180);g.fillStyle=f.col||'#ecdfc6';g.strokeStyle=isSel('f',i)?TC().danger:'#8a7350';g.lineWidth=isSel('f',i)?2.5:1.5;g.fillRect(-pw/2,-pd/2,pw,pd);g.strokeRect(-pw/2,-pd/2,pw,pd);
+function drawFurn(g,T){(B().furn||[]).forEach((f,i)=>{if(f.h2)return;const c=T([f.x,f.y]),pw=f.w*V.s,pd=f.d*V.s;g.save();g.translate(c[0],c[1]);g.rotate((f.r||0)*Math.PI/180);g.fillStyle=f.col||'#ecdfc6';g.strokeStyle=isSel('f',i)?TC().danger:'#8a7350';g.lineWidth=isSel('f',i)?2.5:1.5;g.fillRect(-pw/2,-pd/2,pw,pd);g.strokeRect(-pw/2,-pd/2,pw,pd);
  if(pw>34){g.fillStyle='#5b4a2e';g.font='12px Inter,Segoe UI,system-ui,sans-serif';g.textAlign='center';g.fillText(f.k,0,3)}g.restore()})}
 addEventListener('keydown',e=>{if((e.key=='r'||e.key=='R')&&B().type=='plan'&&!e.ctrlKey&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){frot^=1;tools()}});
 
@@ -491,7 +491,7 @@ function selDrag(w,ev){if(!drag||!drag.orig)return;let dx=w[0]-drag.start[0],dy=
 function bandPick(d){const x0=Math.min(d.x0,d.x1),x1=Math.max(d.x0,d.x1),y0=Math.min(d.y0,d.y1),y1=Math.max(d.y0,d.y1);
  if(x1-x0<.05&&y1-y0<.05){if(!d.add){selS=null;selX=[]}return}
  const found=[],inb=(x,y)=>x>=x0&&x<=x1&&y>=y0&&y<=y1;
- (B().furn||[]).forEach((f,i)=>{const r=(f.r||0)*Math.PI/180,hx=(Math.abs(Math.cos(r))*(f.w||1)+Math.abs(Math.sin(r))*(f.d||1))/2,hy=(Math.abs(Math.sin(r))*(f.w||1)+Math.abs(Math.cos(r))*(f.d||1))/2;if(f.x+hx>=x0&&f.x-hx<=x1&&f.y+hy>=y0&&f.y-hy<=y1)found.push({k:'f',i})});
+ (B().furn||[]).forEach((f,i)=>{if(f.h2)return;const r=(f.r||0)*Math.PI/180,hx=(Math.abs(Math.cos(r))*(f.w||1)+Math.abs(Math.sin(r))*(f.d||1))/2,hy=(Math.abs(Math.sin(r))*(f.w||1)+Math.abs(Math.cos(r))*(f.d||1))/2;if(f.x+hx>=x0&&f.x-hx<=x1&&f.y+hy>=y0&&f.y-hy<=y1)found.push({k:'f',i})});
  (B().labels||[]).forEach((l,i)=>{if(inb(l.x,l.y))found.push({k:'l',i})});
  const segHit=(a,b)=>{let t0=0,t1=1;const dx=b[0]-a[0],dy=b[1]-a[1];for(const [p,q] of [[-dx,a[0]-x0],[dx,x1-a[0]],[-dy,a[1]-y0],[dy,y1-a[1]]]){if(Math.abs(p)<1e-9){if(q<0)return false}else{const r=q/p;if(p<0){if(r>t1)return false;if(r>t0)t0=r}else{if(r<t0)return false;if(r<t1)t1=r}}}return true};
  (B().walls||[]).forEach((q,i)=>{if(segHit(q.a,q.b))found.push({k:'w',i})});

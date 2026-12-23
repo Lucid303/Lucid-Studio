@@ -1,4 +1,4 @@
-LUCID STUDIO v1.26.3
+LUCID STUDIO v1.27.0
 
 GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
 1. Make a new GitHub repository (private is fine).
@@ -7,8 +7,14 @@ GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
    if it is missing, click Add file > Create new file, type  .github/workflows/build.yml
    as the name, and paste in the text of build-workflow-copy.yml.
 4. Open the Actions tab. The build starts by itself (or click Build Lucid Studio > Run workflow).
-5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.26.3.exe).
+5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.27.0.exe).
 Every time you upload a new version, GitHub rebuilds it.
+
+WHAT'S NEW IN 1.27.0
+- Settings > Appearance: one "How the Sidebar is shown" choice (Show icons, Hide completely, Auto hide) that applies to both sides
+- 3D toolbar fits on one row: Move and Rotate step boxes lose their words, Color is a normal button whose icon and text take the chosen color, and when the window is narrow the buttons shrink to icons
+- 2D toolbar gets the same treatment (step boxes without words, one row, Colors button takes the color of the selected piece)
+- Right-click a piece in the 2D plan to hide it from the 2D plan (it stays in 3D) or hide it from 3D (it stays in the plan); right-click a part in 3D to hide it from or keep it out of the 2D plan, or show it again; the 2D right-click menu also lists hidden pieces so you can bring them back
 
 WHAT'S NEW IN 1.26.3
 - 3D import from a floor plan: a piece with only one part (a monitor, a keyboard, a lone wall or floor) is no longer wrapped in a group; groups stay for things made of several parts
