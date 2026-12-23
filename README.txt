@@ -1,4 +1,4 @@
-LUCID STUDIO v1.26.2
+LUCID STUDIO v1.26.3
 
 GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
 1. Make a new GitHub repository (private is fine).
@@ -7,8 +7,11 @@ GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
    if it is missing, click Add file > Create new file, type  .github/workflows/build.yml
    as the name, and paste in the text of build-workflow-copy.yml.
 4. Open the Actions tab. The build starts by itself (or click Build Lucid Studio > Run workflow).
-5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.26.2.exe).
+5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.26.3.exe).
 Every time you upload a new version, GitHub rebuilds it.
+
+WHAT'S NEW IN 1.26.3
+- 3D import from a floor plan: a piece with only one part (a monitor, a keyboard, a lone wall or floor) is no longer wrapped in a group; groups stay for things made of several parts
 
 WHAT'S NEW IN 1.26.2
 - The right-hand Details panel is gone unless something is in it: it appears for entries and other panels, and hides again when they close
