@@ -89,7 +89,7 @@ html body #gear:hover{background:var(--acs,#e8f1fb)!important;border-color:var(-
  const lbar=document.createElement('div');lbar.className='pbar';lbar.innerHTML='<button class="pbtn" id="lbtn" title="Minimize the Library (Ctrl+B)"></button><span class="plab">Library</span>';
  const chips=document.createElement('div');chips.id='chips';
  const FL=[['all','All'],['board','Boards'],['plan','Plans'],['world','Worlds'],['build','3D']];
- FL.forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.dataset.k=k;b.onclick=()=>{P.f=k;keep();decorate()};chips.append(b)});
+ FL.forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.dataset.k=k;b.onclick=()=>{P.f=k;keep();window.tabs()};chips.append(b)});
  side.insertBefore(lbar,tabsEl);side.insertBefore(chips,tabsEl);
 
  /* ---------- right panel (Details) ---------- */
@@ -137,13 +137,13 @@ html body #gear:hover{background:var(--acs,#e8f1fb)!important;border-color:var(-
  function meta(b){const n=(a,w)=>{const c=(a||[]).length;return c+' '+w+(c==1?'':'s')};
   return b.type=='plan'?KIND.plan+' \u00b7 '+n(b.lv||[1],'level'):b.type=='world'?KIND.world+' \u00b7 '+n(b.ents,'entry').replace('entrys','entries').replace('entry','entry'):b.type=='build'?KIND.build+' \u00b7 '+n(b.parts,'part'):KIND.board+' \u00b7 '+n(b.items,'card')}
  const HUE={board:262,plan:28,world:330,build:165};
- function thumb(b,i){let h=0;for(const c of (b.name||'')+i)h=(h*31+c.charCodeAt(0))%60;const hue=(HUE[b.type]||262)+h-30;
+ function thumb(b,i){if(b.icon&&b.icon.img)return 'background-image:url("'+b.icon.img+'")';if(b.icon&&b.icon.c)return 'background-image:none;background-color:'+b.icon.c;let h=0;for(const c of (b.name||'')+i)h=(h*31+c.charCodeAt(0))%60;const hue=(HUE[b.type]||262)+h-30;
   const im=b.type=='board'&&(b.items||[]).find(x=>x.t=='img'&&x.src&&x.src.length<400000);
   return im?'background-image:url("'+im.src+'")':'background-image:linear-gradient(135deg,hsl('+hue+',50%,38%),hsl('+((hue+40)%360)+',45%,18%))'}
- function decorate(){const bs=[...tabsEl.children];bs.forEach((e,i)=>{const b=S.boards[i];if(!b||e.tagName!='BUTTON')return;
+ function decorate(){const bs=[...tabsEl.children];bs.forEach((e,i0)=>{const i=e.dataset.i!==undefined?+e.dataset.i:i0;const b=S.boards[i];if(!b||e.tagName!='BUTTON')return;
    const name=b.name||'Untitled';e.title=name;e.dataset.type=b.type||'board';
    e.innerHTML='<i class="th" style="'+thumb(b,i)+'"></i><span class="tt"><b>'+esc(name)+'</b><small>'+meta(b)+'</small></span>';
-   e.style.display=(P.f=='all'||P.f==(b.type||'board'))?'':'none'});
+   e.hidden=!(P.f=='all'||P.f==(b.type||'board'))});
   chips.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.k==P.f))}
  const _tabs=window.tabs;window.tabs=function(){_tabs.apply(this,arguments);try{decorate()}catch(e){console.error(e)}};
  const _show=window.show;window.show=function(){rbody.innerHTML='';crumb.textContent=B()?('/ '+(B().name||'Untitled')):'';const r=_show.apply(this,arguments);syncStrip();return r};

@@ -13,7 +13,7 @@
  /* merge boards that arrived from another frame. Returns the boards that were replaced or added. */
  function merge(inc,keepNames){const done=[];(inc||[]).forEach(nb=>{const i=S.boards.findIndex(b=>b.id==nb.id);
   if(i<0){S.boards.push(nb);done.push(nb)}
-  else if((nb.mt||0)>(S.boards[i].mt||0)){if(keepNames)nb.name=S.boards[i].name;S.boards[i]=nb;done.push(nb)}});
+  else if((nb.mt||0)>(S.boards[i].mt||0)){if(keepNames){const o=S.boards[i];nb.name=o.name;nb.fid=o.fid;nb.icon=o.icon;if(nb.fid===undefined)delete nb.fid;if(nb.icon===undefined)delete nb.icon}S.boards[i]=nb;done.push(nb)}});
   mark(inc||[]);return done}
 
  /* =============================== PANE (inside an iframe) =============================== */
@@ -198,7 +198,7 @@
  sb.onclick=pop;
 
  /* Library items can be dragged onto a pane */
- document.addEventListener('dragstart',e=>{const b=e.target.closest&&e.target.closest('#tabs button');if(!b||!SP.on)return;const i=[...$('#tabs').children].indexOf(b);const bd=S.boards[i];if(!bd)return;dragId=bd.id;try{e.dataTransfer.setData('text/plain',bd.name||'')}catch(x){}
+ document.addEventListener('dragstart',e=>{const b=e.target.closest&&e.target.closest('#tabs button');if(!b||!SP.on)return;const i=b.dataset.i!==undefined?+b.dataset.i:[...$('#tabs').children].indexOf(b);const bd=S.boards[i];if(!bd)return;dragId=bd.id;try{e.dataTransfer.setData('text/plain',bd.name||'')}catch(x){}
   document.body.classList.add('sdragging')},true);
  document.addEventListener('dragend',()=>{dragId=null;document.body.classList.remove('sdragging');panes.forEach(p=>p.el.classList.remove('drop'))},true);
  const mk=()=>{if(!window.__tabsDrag){window.__tabsDrag=1;const t=$('#tabs');new MutationObserver(()=>{t.querySelectorAll('button').forEach(b=>b.draggable=true)}).observe(t,{childList:true});t.querySelectorAll('button').forEach(b=>b.draggable=true)}};mk();

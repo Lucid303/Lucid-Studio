@@ -193,8 +193,18 @@
   b.gl=gl;b.synced=Date.now();if(!quiet){}}
  /* edits made to generated parts in the 3D build go back into the floor plan */
  function pushBack(b){const plan=S.boards.find(x=>x.id==b.link&&x.type=='plan');if(!plan||!b.gl)return false;ensureIds(plan);
-  const lvls=plan.lv||[plan];let ch=false;const by={};(b.parts||[]).forEach(p=>{if(p.gen&&p.ref)(by[GK(p.ref.lv,p.ref.k,p.ref.id)]||(by[GK(p.ref.lv,p.ref.k,p.ref.id)]=[])).push(p)});
-  Object.keys(b.gl).forEach(key=>{if(by[key])return;const[li,k,id]=key.split('|'),lv=lvls[+li];if(!lv)return;const arr=k=='w'?lv.walls:k=='f'?lv.furn:lv.polys;if(!arr)return;const i=arr.findIndex(o=>o.id==id);if(i>=0){arr.splice(i,1);ch=true}delete b.gl[key]});
+  const lvls=plan.lv||[plan];let ch=false;const by={};b.gdel=b.gdel||{};
+  /* parts drawn in 3D that are not generated yet become furniture in the plan */
+  const idmap={};(b.parts||[]).slice().forEach(p=>{if(p.gen||p.ref||p.model||p.noplan||/^_/.test(p.name||'')||!p.pos||!p.size||!p.rot)return;const shp=p.shape=='cyl'?'cyl':p.shape=='wedge'?'wedge':p.shape=='block'||p.shape=='box'?'box':null;if(!shp)return;if(Math.abs(p.rot[0])>1||Math.abs(p.rot[2])>1)return;
+   const bot=p.pos[1]-p.size[1]/2,li=Math.max(0,Math.min(lvls.length-1,Math.floor((bot+.3)/2.8))),lv=lvls[li];if(!lv)return;lv.furn=lv.furn||[];
+   const fid='e'+Math.random().toString(36).slice(2,9),nm=p.name||'Block',f={id:fid,k:nm,x:r4(p.pos[0]),y:r4(p.pos[2]),z:Math.max(0,r4(bot-li*2.8)),w:r4(p.size[0]),d:r4(p.size[2]),h:r4(p.size[1]),r:r4(N360(-p.rot[1])),col:p.color||'#d4b88c'};if(shp!='box')f.shape=shp;
+   lv.furn.push(f);if(plan.furn&&plan.lv&&lv!==plan.lv[plan.cl||0]){}
+   const nid='g-'+li+'-f-'+fid+'-0';idmap[p.id]=nid;p.id=nid;p.gen=1;p.ref={lv:li,k:'f',id:fid,pi:0};p.model='g-m-'+fid;b.models=b.models||[];b.models.push({id:'g-m-'+fid,name:nm,gen:1});(b.gl[GK(li,'f',fid)]=[nid]);ch=true});
+  if(Object.keys(idmap).length){try{if(E&&E.b===b){E.sel=E.sel.map(i=>idmap[i]||i)}}catch(e){}b.__adopted=true}
+(b.parts||[]).forEach(p=>{if(p.gen&&p.ref)(by[GK(p.ref.lv,p.ref.k,p.ref.id)]||(by[GK(p.ref.lv,p.ref.k,p.ref.id)]=[])).push(p)});
+  Object.keys(b.gl).forEach(key=>{if(by[key])return;const[li,k,id]=key.split('|'),lv=lvls[+li];if(!lv)return;const arr=k=='w'?lv.walls:k=='f'?lv.furn:lv.polys;if(!arr)return;const i=arr.findIndex(o=>o.id==id);if(i>=0){b.gdel[key]={li:+li,k,el:JSON.parse(JSON.stringify(arr[i])),i};arr.splice(i,1);ch=true}delete b.gl[key]});
+  /* a deleted part came back (undo): put its plan element back too */
+  Object.keys(by).forEach(key=>{if(b.gl[key]||!b.gdel[key])return;const d=b.gdel[key],lv=lvls[d.li];if(!lv)return;const arr=d.k=='w'?(lv.walls=lv.walls||[]):d.k=='f'?(lv.furn=lv.furn||[]):(lv.polys=lv.polys||[]);if(!arr.some(o=>o.id==d.el.id))arr.splice(Math.min(d.i,arr.length),0,d.el);b.gl[key]=by[key].map(p=>p.id);delete b.gdel[key];ch=true});
   Object.keys(by).forEach(key=>{const[li,k,id]=key.split('|'),lv=lvls[+li];if(!lv)return;const ps=by[key],o=(+li)*2.8;
    if(k=='w'){const w=(lv.walls||[]).find(x=>x.id==id);if(!w)return;const m=ps.find(p=>p.ref.pt==0)||ps[0];if(!m.pos||!m.size||!m.rot)return;const t=Math.max(.02,m.size[2]),L=Math.max(.05,m.size[0]-(w.t||.15)),th=-m.rot[1]*Math.PI/180,dx=Math.cos(th)*L/2,dz=Math.sin(th)*L/2,cx=m.pos[0],cz=m.pos[2];
     const na=[r4(cx-dx),r4(cz-dz)],nb=[r4(cx+dx),r4(cz+dz)];
@@ -213,6 +223,7 @@
       ps.forEach(p=>{const q=f.parts[p.ref.pi];if(!q)return;const dx=p.pos[0]-f.x,dz=p.pos[2]-f.y;q.ox=r4(dx*cs+dz*sn);q.oy=r4(-dx*sn+dz*cs);q.oz=r4(p.pos[1]-o-(f.z||0)-p.size[1]/2);q.w=r4(p.size[0]);q.d=r4(p.size[2]);q.h=r4(p.size[1]);q.r=r4(N360(-p.rot[1]-(f.r||0)))});ch=true}}}
    else if(k=='q'){const q=(lv.polys||[]).find(x=>x.id==id);if(!q||!q.p||!q.p.length)return;const p=ps[0],cx=q.p.reduce((s,c)=>s+c[0],0)/q.p.length,cz=q.p.reduce((s,c)=>s+c[1],0)/q.p.length,dx=p.pos[0]-cx,dz=p.pos[2]-cz;
     if(Math.abs(dx)>.004||Math.abs(dz)>.004){q.p=q.p.map(c=>[r4(c[0]+dx),r4(c[1]+dz)]);ch=true}}});
+  if(b.__adopted){delete b.__adopted;try{if(E&&E.b===b){rebuildAll();select(E.sel)}}catch(e){console.error(e)}}
   if(ch)plan.mt=Date.now();return ch}
  function refreshFromPlan(){if(!E||!E.b||!E.b.link)return;const keep=E.sel.slice();syncPlan(E.b,true);rebuildAll();select(keep)}
  /* ---------- explorer / properties / toolbar ---------- */
