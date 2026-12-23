@@ -16,7 +16,7 @@
   lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   union:'<circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/>',
   intersect:'<circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/><path d="M12 7.2a5.5 5.5 0 0 1 0 9.6 5.5 5.5 0 0 1 0-9.6z" fill="currentColor"/>',
-  negate:'<circle cx="10" cy="12" r="6"/><circle cx="15" cy="12" r="5" stroke-dasharray="2.5 2.5"/>',
+  negate:'<mask id="ngm"><rect width="24" height="24" fill="#fff" stroke="none"/><circle cx="14.5" cy="12" r="6.9" fill="#000" stroke="none"/></mask><circle cx="9.5" cy="12" r="6.5" mask="url(#ngm)"/><circle cx="14.5" cy="12" r="5.5" stroke="#e5533d" stroke-dasharray="2.6 2.6"/>',
   separate:'<circle cx="7.5" cy="12" r="4.5"/><circle cx="16.5" cy="12" r="4.5"/><path d="M12 8v8" stroke-dasharray="2 2"/>',
   copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
   paste:'<rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1M9 12h6M9 16h4"/>',

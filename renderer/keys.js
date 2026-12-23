@@ -24,7 +24,7 @@
   ['c.f','Camera forward (hold right mouse)','build','w',{grp:'cam'}],['c.b','Camera back (hold right mouse)','build','s',{grp:'cam'}],['c.l','Camera left (hold right mouse)','build','a',{grp:'cam'}],['c.r','Camera right (hold right mouse)','build','d',{grp:'cam'}],
   ['c.dn','Camera down (hold right mouse)','build','shift',{grp:'cam'}],['c.up','Camera up (hold right mouse)','build','space',{grp:'cam'}]
  ].map(([id,label,scope,def,x])=>Object.assign({id,label,scope,def,grp:scope},x||{}));
- const SC={all:'Everywhere',board:'Boards',world:'World boards',plan:'Floor plans',build:'3D build'};
+ const SC={all:'Everywhere',board:'Boards',world:'World boards',plan:'2D Build',build:'3D Build'};
  let ov={};try{ov=JSON.parse(localStorage.getItem(LS)||'{}')||{}}catch(e){}
  const save=()=>{try{localStorage.setItem(LS,JSON.stringify(ov))}catch(e){}};
  const cur=a=>ov[a.id]||a.def;
@@ -91,3 +91,12 @@
   q.oninput=draw;draw();setTimeout(()=>q.focus(),30)};
  window.LucidKeys={actions:A,overrides:()=>ov,combo:cur};
 })();
+
+/* Units: metric or imperial for every length and area the app shows. Lengths are always stored in metres. */
+window.U=(function(){const KEY='lucid-units',F=3.280839895,IN=39.37007874;
+ const sys=()=>{try{return localStorage.getItem(KEY)=='imperial'?'imperial':'metric'}catch(e){return'metric'}},imp=()=>sys()=='imperial';
+ const r=(x,d)=>{const p=Math.pow(10,d==null?2:d);return Math.round(x*p)/p};
+ return{sys,set:v=>{try{localStorage.setItem(KEY,v)}catch(e){}},imp,lu:()=>imp()?'ft':'m',au:()=>imp()?'ft\u00B2':'m\u00B2',step:()=>imp()?.1:.05,
+  n:(m,d)=>r(imp()?m*F:m,d==null?2:d),m:x=>imp()?x/F:x,
+  fmt:m=>{if(!imp())return r(m,2).toFixed(2)+' m';const t=Math.round(Math.abs(m)*IN*2)/2,ft=Math.floor(t/12),i=t-ft*12;return(m<0?'-':'')+ft+"' "+(i%1?i.toFixed(1):i)+'"'},
+  afmt:a=>imp()?r(a*F*F,1).toFixed(1)+' ft\u00B2':r(a,1).toFixed(1)+' m\u00B2'}})();

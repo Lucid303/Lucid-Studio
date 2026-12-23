@@ -1,4 +1,4 @@
-LUCID STUDIO v1.28.0
+LUCID STUDIO v1.29.0
 
 GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
 1. Make a new GitHub repository (private is fine).
@@ -7,8 +7,17 @@ GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
    if it is missing, click Add file > Create new file, type  .github/workflows/build.yml
    as the name, and paste in the text of build-workflow-copy.yml.
 4. Open the Actions tab. The build starts by itself (or click Build Lucid Studio > Run workflow).
-5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.28.0.exe).
+5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.29.0.exe).
 Every time you upload a new version, GitHub rebuilds it.
+
+WHAT'S NEW IN 1.29.0
+- Taskbar icon: new app id, old pins rewritten, window icon set directly, Windows icon cache refreshed. If the old picture still shows, unpin once and pin again.
+- Settings > Appearance > Measurements: metric or imperial for all 2D and 3D measurements.
+- Right-click menu in the 3D Explorer and 3D view.
+- Floor planner is now 2D Build; 3D is now 3D Build.
+- Top bar: no slash; Settings is an icon beside minimize, maximize, close.
+- New thin scroll bars. Negate icon redrawn with a red dashed circle.
+- Fixed: undo of deleting one piece of a multi-part item restores it in the plan.
 
 WHAT'S NEW IN 1.28.0
 - 3D from a floor plan: the one big floor under everything is gone; every room now gets its own floor and ceiling (listed under Floors and Ceilings, recolorable in 3D)

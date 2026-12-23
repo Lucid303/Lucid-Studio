@@ -50,7 +50,7 @@
  window.roomAreaAt=roomArea;
  const _bd=window.bandDraw;
  window.bandDraw=function(g,T){_bd(g,T);try{const b=B();if(b.type!='plan')return;const tc=TC();g.save();g.textAlign='center';
-  (b.labels||[]).forEach(l=>{const a=roomArea(b,l.x,l.y);if(a==null)return;const p=T([l.x,l.y]),fs=Math.max(11,(l.s||14)-2);g.font='400 '+fs+'px Inter,Segoe UI,system-ui,sans-serif';g.fillStyle=tc.mut;g.fillText('about '+a.toFixed(1)+' m\u00B2',p[0],p[1]+fs+4)});
+  (b.labels||[]).forEach(l=>{const a=roomArea(b,l.x,l.y);if(a==null)return;const p=T([l.x,l.y]),fs=Math.max(11,(l.s||14)-2);g.font='400 '+fs+'px Inter,Segoe UI,system-ui,sans-serif';g.fillStyle=tc.mut;g.fillText('about '+U.afmt(a),p[0],p[1]+fs+4)});
   const pin=(x,y,k)=>{const p=T([x,y]);g.fillStyle=tc.acc;g.strokeStyle=tc.card;g.lineWidth=2;g.beginPath();g.arc(p[0]+k,p[1]-k,6,0,7);g.fill();g.stroke()};
   (b.furn||[]).forEach(f=>{if(f.link)pin(f.x,f.y,Math.min(40,f.w*V.s/2))});(b.labels||[]).forEach(l=>{if(l.link)pin(l.x,l.y,18)});g.restore()}catch(e){}};
  /* ---------- updates ---------- */

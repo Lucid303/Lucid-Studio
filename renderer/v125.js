@@ -45,7 +45,7 @@
    let dx=w[0]-drag.start[0],dy=w[1]-drag.start[1];const inc=P2.inc>0?P2.inc:(sh?.25:0);
    if(inc>0){const c0=items[0],ref=c0.o.k=='p'?c0.pp[0]:c0.o.k=='w'?c0.a:[c0.x,c0.y];
     if(P2.world!==false){dx=Math.round((ref[0]+dx)/inc)*inc-ref[0];dy=Math.round((ref[1]+dy)/inc)*inc-ref[1]}else{dx=Math.round(dx/inc)*inc;dy=Math.round(dy/inc)*inc}}
-   items.forEach(c=>setPt(c,a=>[a[0]+dx,a[1]+dy]));try{stat('Move '+r2(dx)+' m, '+r2(dy)+' m')}catch(e){}draw();return}
+   items.forEach(c=>setPt(c,a=>[a[0]+dx,a[1]+dy]));try{stat('Move '+U.fmt(dx)+', '+U.fmt(dy))}catch(e){}draw();return}
   if(m=='rotate'){
    const a0=Math.atan2(drag.start[1]-C[1],drag.start[0]-C[0]),a1=Math.atan2(w[1]-C[1],w[0]-C[0]);let d=(a1-a0)*180/Math.PI;
    const inc=P2.rinc>0?P2.rinc:(sh?15:0);if(inc>0)d=Math.round(d/inc)*inc;
@@ -68,8 +68,8 @@
  function planBar(){const t=$('#tools');if(!t)return;
   const wb=[...t.querySelectorAll('button')].find(b=>/\b(World|Local)\b/.test(b.textContent));
   if(wb&&!t.querySelector('.p2inc')){const g=document.createElement('span');g.className='p2inc';
-   g.innerHTML='<label class="pill" title="How far Move steps, in metres (0 = free)">'+LI('move')+'<input data-k="inc" type="number" min="0" step="0.05"><em>m</em></label><label class="pill" title="How far Rotate steps, in degrees (0 = free)">'+LI('rotate')+'<input data-k="rinc" type="number" min="0" step="1"><em>\u00B0</em></label>';
-   g.querySelectorAll('input').forEach(i=>{i.value=P2[i.dataset.k]||0;i.onchange=()=>{P2[i.dataset.k]=Math.max(0,+i.value||0);keepP2()};i.onkeydown=e=>{e.stopPropagation();if(e.key=='Enter')i.blur()}});
+   g.innerHTML='<label class="pill" title="How far Move steps, in metres (0 = free)">'+LI('move')+'<input data-k="inc" type="number" min="0" step="0.05"><em>'+U.lu()+'</em></label><label class="pill" title="How far Rotate steps, in degrees (0 = free)">'+LI('rotate')+'<input data-k="rinc" type="number" min="0" step="1"><em>\u00B0</em></label>';
+   g.querySelectorAll('input').forEach(i=>{const L=i.dataset.k=='inc';i.value=L?U.n(P2.inc||0,3):(P2[i.dataset.k]||0);i.onchange=()=>{P2[i.dataset.k]=Math.max(0,L?U.m(+i.value||0):(+i.value||0));keepP2()};i.onkeydown=e=>{e.stopPropagation();if(e.key=='Enter')i.blur()}});
    wb.after(g);
    const sp=document.createElement('span');sp.className='rsep';g.after(sp)}
   if(!t.querySelector('[data-rooms]')){const fl=[...t.querySelectorAll('button')].find(b=>/Floors/.test(b.textContent));
@@ -144,13 +144,13 @@
    '<div class="rmro"><label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" '+(withStuff?'checked':'')+' data-a="stuff"> Walls, doors, windows and furniture follow the room</label></div><div class="rmrl"></div>';
   const L=d.querySelector('.rmrl');
   if(!R.length)L.innerHTML='<div class="rmem">No rooms on this floor yet.<br>Press <b>+ Add room</b>, or import a Space Planner file.</div>';
-  R.forEach((o,n)=>{const q=o.q,bb=bbox(q.p),W=r2(bb[2]-bb[0]),D=r2(bb[3]-bb[1]),c=document.createElement('div');c.className='rmrc';
+  R.forEach((o,n)=>{const q=o.q,bb=bbox(q.p),W=U.n(bb[2]-bb[0]),D=U.n(bb[3]-bb[1]),c=document.createElement('div');c.className='rmrc';
    c.innerHTML='<div class="rmr1"><input type="text" placeholder="Room '+(n+1)+'" value="'+String(q.n||'').replace(/"/g,'&quot;')+'"><input type="color" title="Floor color" value="'+(q.c||'#cfd8e3')+'"><button data-a="menu" title="More">\u22EF</button></div>'+
-    '<div class="rmr2"><span>Width</span><input type="number" step="0.05" min="0.3" data-f="w" value="'+W+'"><span>Depth</span><input type="number" step="0.05" min="0.3" data-f="d" value="'+D+'"><span>m</span><span class="rmar">'+r2(area(q.p))+' m\u00B2</span></div>'+
-    '<div class="rmr2"><span>Left</span><input type="number" step="0.05" data-f="x" value="'+r2(bb[0])+'"><span>Top</span><input type="number" step="0.05" data-f="y" value="'+r2(bb[1])+'"><span>m</span></div>';
+    '<div class="rmr2"><span>Width</span><input type="number" step="0.05" min="0.3" data-f="w" value="'+W+'"><span>Depth</span><input type="number" step="0.05" min="0.3" data-f="d" value="'+D+'"><span>'+U.lu()+'</span><span class="rmar">'+U.afmt(area(q.p))+'</span></div>'+
+    '<div class="rmr2"><span>Left</span><input type="number" step="0.05" data-f="x" value="'+U.n(bb[0])+'"><span>Top</span><input type="number" step="0.05" data-f="y" value="'+U.n(bb[1])+'"><span>'+U.lu()+'</span></div>';
    const nm=c.querySelector('input[type=text]');nm.onchange=()=>{nameRoom(o,nm.value.trim());renderRooms()};nm.onkeydown=e=>{e.stopPropagation();if(e.key=='Enter')nm.blur()};
    const co=c.querySelector('input[type=color]');co.oninput=()=>{q.c=co.value;try{draw()}catch(e){}};co.onchange=()=>{try{save()}catch(e){}};
-   const num={};c.querySelectorAll('input[data-f]').forEach(i=>{num[i.dataset.f]=i;i.onkeydown=e=>{e.stopPropagation();if(e.key=='Enter')i.blur()};i.onchange=()=>setRoomBox(o,+num.x.value,+num.y.value,Math.max(.3,+num.w.value||W),Math.max(.3,+num.d.value||D))});
+   const num={};c.querySelectorAll('input[data-f]').forEach(i=>{num[i.dataset.f]=i;i.onkeydown=e=>{e.stopPropagation();if(e.key=='Enter')i.blur()};i.onchange=()=>setRoomBox(o,U.m(+num.x.value),U.m(+num.y.value),Math.max(.3,U.m(+num.w.value)||U.m(W)),Math.max(.3,U.m(+num.d.value)||U.m(D)))});
    c.querySelector('[data-a=menu]').onclick=ev=>{const b=ev.currentTarget.getBoundingClientRect();showMenu(b.left,b.bottom+2,[{t:'Show on the plan',f:()=>{flash=o.i;try{draw()}catch(e){}setTimeout(()=>{flash=-1;try{draw()}catch(e){}},1600)}},{t:'Duplicate',f:()=>{try{snap()}catch(e){}const k=JSON.parse(JSON.stringify(q));k.p=k.p.map(a=>[r2(a[0]+.5),r2(a[1]+.5)]);k.n=(q.n||'Room')+' copy';B().polys.push(k);finish()}},{t:'Reset floor color',f:()=>{delete q.c;finish()}},{sep:1},{t:'Delete room only',f:()=>delRoom(o,false)},{t:'Delete room and everything inside',f:()=>delRoom(o,true)}])};
    c.onmouseenter=()=>{flash=o.i;try{draw()}catch(e){}};c.onmouseleave=()=>{flash=-1;try{draw()}catch(e){}};
    L.append(c)});

@@ -69,7 +69,7 @@
  const _show=window.show;
  window.show=function(){if(B().type=='build'){teardown();tabs();tools();showBuild();return}teardown();return _show.apply(this,arguments)};
  const _tools=window.tools;window.tools=function(){if(B().type=='build')return buildTools();return _tools.apply(this,arguments)};
- const _addTab=window.addTab;window.addTab=function(type){if(type!='build')return _addTab.apply(this,arguments);const n=S.boards.filter(b=>b.type=='build').length+1;S.boards.push({id:uid(),name:'3D build '+n,type:'build',parts:[],models:[],env:{}});S.cur=S.boards.length-1;hist=[];save();show()};
+ const _addTab=window.addTab;window.addTab=function(type){if(type!='build')return _addTab.apply(this,arguments);const n=S.boards.filter(b=>b.type=='build').length+1;S.boards.push({id:uid(),name:'3D Build '+n,type:'build',parts:[],models:[],env:{}});S.cur=S.boards.length-1;hist=[];save();show()};
  function showBuild(){const m=$('#main');m.innerHTML='<div id="b3"><div id="b3v"><div id="b3msg" style="padding:20px">Loading 3D...</div></div><div id="b3r"><div id="b3e"><h4>Explorer</h4><div id="b3el"></div></div><div id="b3p"><h4>Properties</h4><div id="b3pl"></div></div></div></div>';
   loadVendor().then(()=>{T=THREE;if(B().type!='build'||!$('#b3v'))return;init(B())}).catch(e=>{const x=$('#b3msg');if(x)x.textContent='Could not start 3D: '+e.message})}
  /* ---------- scene setup ---------- */
@@ -156,11 +156,32 @@
   /* Studio style: right-drag turns the camera where it stands. Listens on the window, so the mouse is never captured. */
   /* right-click (no drag) on a part: choose whether it also shows in the 2D plan */
   const planFurn=p=>{const pl=S.boards.find(x=>x.id==E.b.link&&x.type=='plan');if(!pl||!p.ref||p.ref.k!='f')return null;for(const lv of (pl.lv||[pl])){const f=(lv.furn||[]).find(o=>o.id==p.ref.id);if(f)return f}return null};
+  /* one menu for the 3D view and the Explorer */
+  function partItems(id){const p=part(id);if(!p)return[];const f=planFurn(p),ids=E.sel.length?E.sel:[id],one=ids.length==1,items=[];
+   const sp=ids.map(part).filter(Boolean),anyMdl=sp.some(q=>q.model),isU=one&&p.src;
+   items.push({t:'Save piece',f:()=>savePiece()});
+   items.push({sep:1});
+   items.push({t:'Material',sub:Object.keys(MATS).map(m=>({t:m,f:()=>{pushUndo();setProp('mat',m,ids);props()}}))});
+   items.push({t:'Color',sub:[{t:'Pick a color...',f:()=>colorDialog(p.color||'#a3a2a5',c=>{pushUndo();setProp('color',c,ids);props()})}].concat(PALETTE.slice(0,12).map(c=>({t:c,sw:c,f:()=>{pushUndo();setProp('color',c,ids);props()}})))});
+   items.push({sep:1});
+   if(ids.length>1)items.push({t:'Group',f:()=>group()});
+   if(anyMdl)items.push({t:'Ungroup',f:()=>ungroup()});
+   if(ids.length>1){items.push({t:'Union',f:()=>csg('u')});items.push({t:'Intersect',f:()=>csg('i')})}
+   if(isU)items.push({t:'Split union',f:()=>separate()});
+   items.push({t:sp.every(q=>q.neg)?'Stop negating':'Negate (cuts when you Union)',f:()=>negateSel()});
+   items.push({sep:1});
+   items.push({t:'Duplicate',f:()=>dup()});
+   if(one)items.push({t:'Rename...',f:async()=>{const n=await askText('Rename',p.name);if(n){p.name=n;explorer();props();save()}}});
+   items.push({t:sp.every(q=>q.locked)?'Unlock':'Lock',f:()=>lockSel()});
+   items.push({t:sp.every(q=>q.hide)?'Show in 3D':'Hide in 3D',f:()=>{const v=!sp.every(q=>q.hide);sp.forEach(q=>{q.hide=v;const m=E.meshes.get(q.id);if(m)m.visible=!v});E.dirty=true;explorer();save()}});
+   if(f)items.push({t:f.h2?'Show in the 2D plan':'Hide in 2D',f:()=>{if(f.h2)delete f.h2;else f.h2=1;save();if(window.stat)stat(f.h2?'Hidden from the 2D plan':'Showing in the 2D plan again')}});
+   else if(!p.gen)items.push({t:p.noplan?'Show in the 2D plan':'Hide in 2D',f:()=>{const v=!p.noplan;sp.forEach(q=>{if(!q.gen){if(v)q.noplan=1;else delete q.noplan}});save();if(window.stat)stat(v?'Kept out of the 2D plan':'Allowed in the 2D plan')}});
+   items.push({sep:1});
+   items.push({t:'Delete',f:()=>deleteSel()});
+   return items}
   function partMenu(e){const h=pick(e);if(!h)return;const id=h.object.userData.id,p=part(id);if(!p)return;if(!E.sel.includes(id))select(expandModels([id]));
-   const f=planFurn(p),items=[];
-   if(f)items.push({t:f.h2?'Show in the 2D plan':'Hide from the 2D plan (stays in 3D)',f:()=>{if(f.h2)delete f.h2;else f.h2=1;save();if(window.stat)stat(f.h2?'Hidden from the 2D plan':'Showing in the 2D plan again')}});
-   else if(!p.gen)items.push({t:p.noplan?'Let it show in the 2D plan':'Keep it out of the 2D plan',f:()=>{const v=!p.noplan,ids=E.sel.length?E.sel:[id];ids.forEach(i=>{const q=part(i);if(q&&!q.gen){if(v)q.noplan=1;else delete q.noplan}});save();if(window.stat)stat(v?'Kept out of the 2D plan':'Allowed in the 2D plan')}});
-   if(items.length)showMenu(e.clientX,e.clientY,items)}
+   showMenu(e.clientX,e.clientY,partItems(id))}
+  E.partItems=partItems;
   const look=e=>{
    const off=E.orbit.target.clone().sub(E.camera.position),len=Math.max(off.length(),4),sp=new T.Spherical().setFromVector3(off);sp.theta-=e.movementX*.0045;sp.phi=Math.max(.06,Math.min(Math.PI-.06,sp.phi+e.movementY*.0045));sp.radius=len;off.setFromSpherical(sp);E.orbit.target.copy(E.camera.position).add(off);E.orbit.update();E.dirty=true};
   el.addEventListener('pointerdown',e=>{if(e.button==2){E.rmb=true;let locked=false,moved=0,first=true;const t0=performance.now(),mv=ev=>{if(first){first=false;return}moved+=Math.abs(ev.movementX||0)+Math.abs(ev.movementY||0);if(document.pointerLockElement!==el&&!(ev.buttons&2)){if(performance.now()-t0>300&&(ev.movementX||ev.movementY))end();return}look(ev)},up=ev=>{if(ev.button==2){const click=moved<8;end();if(click)try{partMenu(e)}catch(x){console.error(x)}}},lc=()=>{if(document.pointerLockElement===el){locked=true;return}if(locked){locked=false;end()}},end=()=>{E.rmb=false;E.keys={};E.lockTried=false;removeEventListener('mousemove',mv,true);removeEventListener('pointerup',up,true);removeEventListener('mouseup',up,true);removeEventListener('blur',end);document.removeEventListener('pointerlockchange',lc);try{if(document.pointerLockElement===el)document.exitPointerLock()}catch(x){}};
@@ -267,9 +288,10 @@
   Object.keys(b.gl).forEach(key=>{const[li,k,id]=key.split('|'),lv=lvls[+li];if(!lv)return;const have=new Set((by[key]||[]).map(p=>p.id)),miss=(b.gl[key]||[]).filter(i=>!have.has(i));if(!miss.length)return;
    if(k=='wd'){const w=(lv.walls||[]).find(o=>o.id==id);if(w){w.xd=(w.xd||[]).concat(miss.map(i=>+String(i).split('-').pop()));ch=true}b.gl[key]=b.gl[key].filter(i=>have.has(i))}
    else if(k=='rf'||k=='rc'){const q=(lv.polys||[]).find(o=>o.id==id);if(q){q[k=='rf'?'nf':'nc']=1;b.gdel[key]={li:+li,k,flag:1,id};ch=true}delete b.gl[key]}
-   else if(k=='f'&&by[key]){const f=(lv.furn||[]).find(o=>o.id==id);if(f&&f.parts&&f.parts.length>1){const gone=miss.map(i=>+String(i).split('-').pop()),keepI=f.parts.map((_,i)=>i).filter(i=>!gone.includes(i)),mp={};keepI.forEach((o,n)=>mp[o]=n);if(keepI.length&&keepI.length<f.parts.length){f.parts=keepI.map(i=>f.parts[i]);by[key].forEach(p=>{if(mp[p.ref.pi]!==undefined)p.ref.pi=mp[p.ref.pi]});b.gl[key]=by[key].map(p=>p.id);ch=true}}}});
+   else if(k=='f'&&by[key]){const f=(lv.furn||[]).find(o=>o.id==id);if(f&&f.parts&&f.parts.length>1){const gone=miss.map(i=>+String(i).split('-').pop()),keepI=f.parts.map((_,i)=>i).filter(i=>!gone.includes(i)),mp={};keepI.forEach((o,n)=>mp[o]=n);if(keepI.length&&keepI.length<f.parts.length){b.gdel[key+'#p']={li:+li,id,parts:JSON.parse(JSON.stringify(f.parts)),ids:(b.gl[key]||[]).concat(miss)};f.parts=keepI.map(i=>f.parts[i]);by[key].forEach(p=>{if(mp[p.ref.pi]!==undefined)p.ref.pi=mp[p.ref.pi]});b.gl[key]=by[key].map(p=>p.id);ch=true}}}});
   Object.keys(b.gl).forEach(key=>{if(by[key])return;const[li,k,id]=key.split('|'),lv=lvls[+li];if(!lv)return;const arr=k=='w'?lv.walls:k=='f'?lv.furn:lv.polys;if(!arr)return;const i=arr.findIndex(o=>o.id==id);if(i>=0){b.gdel[key]={li:+li,k,el:JSON.parse(JSON.stringify(arr[i])),i};arr.splice(i,1);ch=true}delete b.gl[key]});
   /* a deleted part came back (undo): put its plan element back too */
+  Object.keys(b.gdel).forEach(dk=>{if(!/#p$/.test(dk))return;const key=dk.slice(0,-2),d=b.gdel[dk],lv=lvls[d.li];if(!lv||!by[key]){delete b.gdel[dk];return}const f=(lv.furn||[]).find(o=>o.id==d.id);if(!f){delete b.gdel[dk];return}const have=new Set(by[key].map(p=>p.id));if(d.ids.every(i=>have.has(i))&&by[key].length>=d.parts.length){f.parts=d.parts;b.gl[key]=d.ids.slice();delete b.gdel[dk];ch=true}});
   Object.keys(by).forEach(key=>{if(b.gl[key]||!b.gdel[key])return;const d=b.gdel[key],lv=lvls[d.li];if(!lv)return;if(d.flag){const q=(lv.polys||[]).find(o=>o.id==d.id);if(q)delete q[d.k=='rf'?'nf':'nc'];b.gl[key]=by[key].map(p=>p.id);delete b.gdel[key];ch=true;return}const arr=d.k=='w'?(lv.walls=lv.walls||[]):d.k=='f'?(lv.furn=lv.furn||[]):(lv.polys=lv.polys||[]);if(!arr.some(o=>o.id==d.el.id))arr.splice(Math.min(d.i,arr.length),0,d.el);b.gl[key]=by[key].map(p=>p.id);delete b.gdel[key];ch=true});
   Object.keys(by).forEach(key=>{const[li,k,id]=key.split('|'),lv=lvls[+li];if(!lv)return;const ps=by[key],o=(+li)*2.8;
    if(k=='wd'){const w=(lv.walls||[]).find(x=>x.id==id);if(w&&w.xd){const have=new Set(ps.map(p=>p.ref.n)),n0=w.xd.length;w.xd=w.xd.filter(i=>!have.has(i));if(w.xd.length!=n0){ch=true;if(!w.xd.length)delete w.xd;b.gl[key]=ps.map(p=>p.id)}}return}
@@ -302,16 +324,18 @@
   b.parts.filter(p=>!p.model).forEach(p=>h+=row(p,0));if(!b.parts.length)h+='<div style="padding:10px;color:var(--mut)">Empty. Use Part to add a block, ball and more.</div>';L.innerHTML=h;
   L.querySelectorAll('.b3r[data-id]').forEach(r=>{r.onclick=e=>{if(e.target.dataset.e||e.target.dataset.l)return;const id=r.dataset.id;if(e.ctrlKey||e.shiftKey||e.metaKey){const ids=(e.altKey||(e.shiftKey&&!e.ctrlKey&&!e.metaKey))?[id]:expandModels([id]);select(E.sel.includes(id)?E.sel.filter(x=>!ids.includes(x)):E.sel.concat(ids))}else select([id])};r.ondblclick=async e=>{const p=part(r.dataset.id),n=(await askText('Rename',p.name));if(n){p.name=n;explorer();props();save()}}});
   L.querySelectorAll('.b3r[data-m]').forEach(r=>{r.onclick=e=>{const m=E.b.models.find(x=>x.id==r.dataset.m);if(e.target.dataset.t){m.closed=!m.closed;explorer();return}{const ids=E.b.parts.filter(p=>p.model==m.id).map(p=>p.id);if(e.ctrlKey||e.shiftKey||e.metaKey){const all=ids.every(i=>E.sel.includes(i));select(all?E.sel.filter(x=>!ids.includes(x)):E.sel.concat(ids))}else select(ids)}};r.ondblclick=async ()=>{const m=E.b.models.find(x=>x.id==r.dataset.m),n=(await askText('Rename model',m.name));if(n){m.name=n;explorer();save()}}});
+  L.querySelectorAll('.b3r[data-id]').forEach(r=>{r.oncontextmenu=e=>{e.preventDefault();const id=r.dataset.id;if(!E.sel.includes(id))select([id]);showMenu(e.clientX,e.clientY,E.partItems(id))}});
+  L.querySelectorAll('.b3r[data-m]').forEach(r=>{r.oncontextmenu=e=>{e.preventDefault();const m=E.b.models.find(x=>x.id==r.dataset.m);if(!m)return;const ids=E.b.parts.filter(p=>p.model==m.id).map(p=>p.id);if(!ids.every(i=>E.sel.includes(i)))select(ids);showMenu(e.clientX,e.clientY,E.partItems(ids[0]).filter(i=>!i.t||i.t!='Rename...'))}});
   L.querySelectorAll('[data-e]').forEach(x=>x.onclick=()=>{const p=part(x.dataset.e);p.hide=!p.hide;const m=E.meshes.get(p.id);m.visible=!p.hide;E.dirty=true;explorer();save()});
   L.querySelectorAll('[data-l]').forEach(x=>x.onclick=()=>{const p=part(x.dataset.l);p.locked=!p.locked;explorer();save()})}
  function props(){propsRaw();try{const P=$('#b3pl');if(P&&E&&lockedSel()){const n=document.createElement('div');n.className='b3g';n.style.cssText='padding:6px 10px;color:#b36b00';n.textContent='Locked: you can look at this, but not change it. Untick Locked to edit.';P.prepend(n);P.querySelectorAll('input,select,button,textarea').forEach(x=>{if(x.dataset.k!='locked')x.disabled=true})}}catch(e){console.error(e)}}
  function propsRaw(){const P=$('#b3pl');if(!P||!E)return;const sel=E.sel.map(part).filter(Boolean);if(!sel.length){const e=E.b.env;P.innerHTML='<div class="b3g">Nothing selected</div><div class="b3g">Click a part, or drag a box around several. Right-drag to look around, middle-drag to pan, scroll to zoom. Hold right mouse and press W A S D Q E to fly.</div>';return}
-  const p=sel[0],one=sel.length==1,num=(id,l,v,st)=>`<label>${l}<input data-k="${id}" type="number" step="${st||.05}" value="${v}"></label>`;
-  P.innerHTML=(one?`<details open class="b3s"><summary>Data</summary><label>Name<input data-k="name" value="${esc2(p.name)}"></label><div class="b3g">${SHAPES[p.shape]||(p.shape=='union'?'Union':'Solid')}${p.src?' (Separate to undo)':''}</div></details><details open class="b3s"><summary>Transform</summary><div class="b3t">Position</div><div class="b3x">${num('px','X',p.pos[0])}${num('py','Y',p.pos[1])}${num('pz','Z',p.pos[2])}</div>
+  const LEN=['px','py','pz','sx','sy','sz','texScale'],p=sel[0],one=sel.length==1,num=(id,l,v,st)=>`<label>${l}<input data-k="${id}" type="number" step="${LEN.includes(id)&&U.imp()?(st?st*2:.1):(st||.05)}" value="${LEN.includes(id)?U.n(v,3):v}"></label>`;
+  P.innerHTML=(one?`<details open class="b3s"><summary>Data</summary><label>Name<input data-k="name" value="${esc2(p.name)}"></label><div class="b3g">${SHAPES[p.shape]||(p.shape=='union'?'Union':'Solid')}${p.src?' (Separate to undo)':''}</div></details><details open class="b3s"><summary>Transform</summary><div class="b3t">Position (${U.lu()})</div><div class="b3x">${num('px','X',p.pos[0])}${num('py','Y',p.pos[1])}${num('pz','Z',p.pos[2])}</div>
    <div class="b3t">Orientation</div><div class="b3x">${num('rx','X',p.rot[0],1)}${num('ry','Y',p.rot[1],1)}${num('rz','Z',p.rot[2],1)}</div>
-   <div class="b3t">Size</div><div class="b3x">${num('sx','X',p.size[0])}${num('sy','Y',p.size[1])}${num('sz','Z',p.size[2])}</div></details>`:`<div class="b3g">${sel.length} parts selected</div>`)+
+   <div class="b3t">Size (${U.lu()})</div><div class="b3x">${num('sx','X',p.size[0])}${num('sy','Y',p.size[1])}${num('sz','Z',p.size[2])}</div></details>`:`<div class="b3g">${sel.length} parts selected</div>`)+
    `<details open class="b3s"><summary>Appearance</summary><label>Color<input data-k="color" type="color" value="${p.color||'#a3a2a5'}"></label><div class="b3sw">${PALETTE.map(c=>`<i data-c="${c}" style="background:${c}"></i>`).join('')}</div>
-   <div class="b3t">Texture</div><div class="b3g"><button id="b3tx">${p.tex?'Change image...':'Use an image...'}</button> ${p.tex?'<button id="b3tx0">Remove</button>':''}</div>${p.tex?num('texScale','Repeat every (m)',p.texScale||1,.25):''}
+   <div class="b3t">Texture</div><div class="b3g"><button id="b3tx">${p.tex?'Change image...':'Use an image...'}</button> ${p.tex?'<button id="b3tx0">Remove</button>':''}</div>${p.tex?num('texScale','Repeat every ('+U.lu()+')',p.texScale||1,.25):''}
    <label>Material<select data-k="mat">${Object.keys(MATS).map(m=>`<option${m==(p.mat||'Plastic')?' selected':''}>${m}</option>`).join('')}</select></label>
    <label>Transparency ${(p.tr||0).toFixed(2)}<input data-k="tr" type="range" min="0" max="1" step=".05" value="${p.tr||0}"></label>
    </details><details open class="b3s"><summary>Behavior</summary><label class="b3c"><input data-k="neg" type="checkbox"${p.neg?' checked':''}> Negate (cuts when you Union)</label><label class="b3c"><input data-k="locked" type="checkbox"${p.locked?' checked':''}> Locked</label></details>`+(p.gen?'<div class="b3g">From the linked floor plan: it is replaced when the plan syncs. Use Keep as mine in the Floor plan menu to detach.</div>':'');
@@ -319,7 +343,7 @@
   let pre=null;const sv=()=>{pre=snapshot()};
   P.querySelectorAll('[data-c]').forEach(i=>i.onclick=()=>{pushUndo();setProp('color',i.dataset.c);props()});
   P.querySelectorAll('input[data-k],select[data-k]').forEach(el=>{const k=el.dataset.k;el.onfocus=sv;el.onpointerdown=sv;
-   el.oninput=()=>{const v=el.type=='checkbox'?el.checked:el.type=='number'||el.type=='range'?+el.value:el.value;
+   el.oninput=()=>{let v=el.type=='checkbox'?el.checked:el.type=='number'||el.type=='range'?+el.value:el.value;if(LEN.includes(k))v=U.m(v);
     if(k=='name'){p.name=v;explorer();return}
     if(['px','py','pz','rx','ry','rz','sx','sy','sz'].includes(k)){const i='xyz'.indexOf(k[1]),arr=k[0]=='p'?p.pos:k[0]=='r'?p.rot:p.size;arr[i]=k[0]=='s'?Math.max(.01,v):v;if(k[0]=='s'&&p.tex){refreshPart(p);return}const m=E.meshes.get(p.id);m.position.fromArray(p.pos);m.rotation.set(T.MathUtils.degToRad(p.rot[0]),T.MathUtils.degToRad(p.rot[1]),T.MathUtils.degToRad(p.rot[2]));m.scale.fromArray(p.size);E.dirty=true;return}
     if(k=='texScale'){sel.forEach(q=>q.texScale=Math.max(.05,v));sel.forEach(refreshPart);return}if(k=='locked'||k=='neg'){sel.forEach(q=>q[k]=v);if(k=='neg')sel.forEach(refreshPart);explorer();return}
@@ -332,7 +356,7 @@ function buildToolsState(){const t=$('#tools');if(!t||!E)return;t.querySelectorA
  function lockSel(){if(!E.sel.length)return;pushUndo();const v=!part(E.sel[0]).locked;E.sel.forEach(id=>part(id).locked=v);explorer();props();buildToolsState();save()}
  function buildTools(){const t=$('#tools');if(!t)return;t.innerHTML='';
   const btn=(ic,lb,tip,f,o)=>{const b=document.createElement('button');b.className='rbn';b.innerHTML=LI(ic)+'<span class="lb">'+lb+'</span>';b.title=tip||lb;b.onclick=f;if(o)Object.assign(b.dataset,o);t.append(b);return b},sep=()=>{const s=document.createElement('span');s.className='rsep';t.append(s)};
-  if(!E){const m=document.createElement('span');m.textContent='3D build';t.append(m);return}
+  if(!E){const m=document.createElement('span');m.textContent='3D Build';t.append(m);return}
     [['select','Select','Select tool (Ctrl+1)'],['move','Move','Move tool (Ctrl+2)'],['scale','Scale','Scale tool (Ctrl+3)'],['rotate','Rotate','Rotate tool (Ctrl+4)']].forEach(([k,l,tp])=>btn(k,l,tp,()=>setTool(k),{tool:k}));
   btn('space','World','Move and rotate along the world axes or the part\'s own axes',()=>{E.space=E.space=='world'?'local':'world';attachGizmo();buildToolsState()},{sp:1});sep();
   [['wall','Wall','Draw walls: drag on the ground (Shift keeps it straight)'],['door','Door','Draw a door: drag along a wall'],['window','Window','Draw a window: drag along a wall'],['stairs','Stairs','Draw stairs: drag from the bottom step to the top step']].forEach(([k,l,tp])=>btn(k,l,tp,()=>setTool(k=='window'?'win':k),{tool:k=='window'?'win':k}));sep();
@@ -345,10 +369,10 @@ function buildToolsState(){const t=$('#tools');if(!t||!E)return;t.querySelectorA
   btn('negate','Negate','Make parts cut holes when you Union (Ctrl+Alt+N)',negateSel);btn('separate','Separate','Split a Union back into its parts (Ctrl+Alt+U)',separate);sep();
   btn('del','Delete','Delete (Del)',deleteSel);btn('undo','Undo','Undo (Ctrl+Z)',undo);btn('redo','Redo','Redo (Ctrl+Y)',redo);sep();
   {const g=document.createElement('span');g.className='b3inc';g.title='Move and rotate increments. Type 0 for no snapping.';
-   g.innerHTML='<label class="pill" title="How far Move steps, in metres (0 = free)">'+LI('move')+'<input data-inc="d" type="number" min="0" step="0.05"><em>m</em></label><label class="pill" title="How far Rotate steps, in degrees (0 = free)">'+LI('rotate')+'<input data-inc="r" type="number" min="0" step="1"><em>\u00B0</em></label>';
+   g.innerHTML='<label class="pill" title="How far Move steps, in metres (0 = free)">'+LI('move')+'<input data-inc="d" type="number" min="0" step="0.05"><em>'+U.lu()+'</em></label><label class="pill" title="How far Rotate steps, in degrees (0 = free)">'+LI('rotate')+'<input data-inc="r" type="number" min="0" step="1"><em>\u00B0</em></label>';
    const env=E.b.env,di=g.querySelector('[data-inc=d]'),ri=g.querySelector('[data-inc=r]');
-   di.value=env.snap||0;ri.value=env.rsnap!==undefined?env.rsnap:((env.snap||0)?(env.snap>=1?45:env.snap>=.5?15:5):0);
-   const apply=()=>{env.snap=Math.max(0,+di.value||0);env.rsnap=Math.max(0,+ri.value||0);applySnap();save()};
+   di.value=U.n(env.snap||0,3);ri.value=env.rsnap!==undefined?env.rsnap:((env.snap||0)?(env.snap>=1?45:env.snap>=.5?15:5):0);
+   const apply=()=>{env.snap=Math.max(0,U.m(+di.value||0));env.rsnap=Math.max(0,+ri.value||0);applySnap();save()};
    [di,ri].forEach(i=>{i.onchange=apply;i.onkeydown=e=>{e.stopPropagation();if(e.key=='Enter'){apply();i.blur()}}});t.append(g)}
   btn('view','View','Grid, shadows, baseplate, time of day',ev=>{const r=ev.currentTarget.getBoundingClientRect(),e=E.b.env,tog=(k)=>()=>{e[k]=!e[k];lighting();save()};showMenu(r.left,r.bottom+2,[{t:(e.grid?'\u2713 ':'')+'Grid',f:tog('grid')},{t:(e.shadows?'\u2713 ':'')+'Shadows',f:tog('shadows')},{t:(e.ground_on?'\u2713 ':'')+'Baseplate',f:tog('ground_on')},{sep:1},{t:'Daytime',f:()=>{e.sun=14;lighting();save()}},{t:'Sunset',f:()=>{e.sun=18;lighting();save()}},{t:'Night',f:()=>{e.sun=23;lighting();save()}},{t:'Time of day...',f:async ()=>{const v=(await askText('Hour of day (0-24)',e.sun));if(v!=null&&!isNaN(+v)){e.sun=+v;lighting();save()}}},{t:'Sky color...',f:()=>colorPrompt('Sky color',e.sky,v=>{e.sky=v;lighting();save()})},{t:'Ground color...',f:()=>colorPrompt('Ground color',e.ground,v=>{e.ground=v;lighting();save()})},{sep:1},{t:'Focus on selection (F)',f:focus}])});
   btn('house','Floor plan','Link this build to a floor plan',ev=>{const r=ev.currentTarget.getBoundingClientRect(),plans=S.boards.filter(x=>x.type=='plan');const it=plans.map(p=>({t:(E.b.link==p.id?'\u2713 ':'')+'Link to '+p.name,f:()=>{E.b.link=p.id;syncPlan(E.b);rebuildAll();explorer();focusAll();save()}}));
@@ -401,7 +425,7 @@ function buildToolsState(){const t=$('#tools');if(!t||!E)return;t.querySelectorA
     const p=newPart('block',{name:list.length>1?base+' '+(gi+1):base,shape:'mesh',mesh:pk.mesh,pos:[r4(px+pk.center[0]),r4(pk.center[1]),r4(pz+pk.center[2])],size:pk.size.map(r4),rot:[0,0,0],color:G.col,mat:'Plastic',tr:G.tr||0,model:mid||undefined});if(!mid)delete p.model;
     E.b.parts.push(p);const m=makeMesh(p);E.scene.add(m);E.meshes.set(p.id,m);ids.push(p.id)});
    select(ids);save();E.dirty=true;
-   stat('Imported '+file.name+': '+(size.x*k).toFixed(2)+' x '+(size.y*k).toFixed(2)+' x '+(size.z*k).toFixed(2)+' m'+(total>kept?' (simplified from '+total+' to '+kept+' triangles so it saves properly)':''))}
+   stat('Imported '+file.name+': '+U.n(size.x*k)+' x '+U.n(size.y*k)+' x '+U.n(size.z*k)+' '+U.lu()+(total>kept?' (simplified from '+total+' to '+kept+' triangles so it saves properly)':''))}
   catch(e){console.error(e);stat('Could not import '+file.name,1);alert('Could not import that file: '+(e.message||e)+(/draco|meshopt|compress/i.test(String(e.message))?'\nThis model uses compression. Export it again from Blender (or download another version) without Draco compression.':'')+(ext=='gltf'?'\n.gltf files that point to separate .bin or texture files cannot be read. Use the .glb version.':''))}}
  function importModelDialog(){const i=document.createElement('input');i.type='file';i.accept='.glb,.gltf,.obj,.stl,.ply';i.onchange=()=>importModel(i.files[0]);i.click()}
  function exportMesh(kind){const g=new T.Group();E.meshes.forEach((m,id)=>{const p=part(id);if(p&&!p.hide&&!p.neg){const c=new T.Mesh(m.geometry,m.material);c.position.copy(m.position);c.quaternion.copy(m.quaternion);c.scale.copy(m.scale);g.add(c)}});g.updateMatrixWorld(true);
@@ -416,7 +440,7 @@ function buildToolsState(){const t=$('#tools');if(!t||!E)return;t.querySelectorA
   const geo=new T.BufferGeometry().setFromPoints([new T.Vector3(a[0],y0+.05,a[1]),new T.Vector3(a[0],y0+.05,a[1])]),ln=new T.Line(geo,new T.LineBasicMaterial({color:col,depthTest:false}));ln.renderOrder=999;E.scene.add(ln);
   el.setPointerCapture(e.pointerId);
   const mv=ev=>{let q=at(ev);if(!q)return;if(ev.shiftKey){if(Math.abs(q[0]-a[0])>=Math.abs(q[1]-a[1]))q=[q[0],a[1]];else q=[a[0],q[1]]}b=q;
-   geo.setFromPoints([new T.Vector3(a[0],y0+.05,a[1]),new T.Vector3(b[0],y0+.05,b[1])]);E.dirty=true;try{stat(Math.hypot(b[0]-a[0],b[1]-a[1]).toFixed(2)+' m')}catch(x){}};
+   geo.setFromPoints([new T.Vector3(a[0],y0+.05,a[1]),new T.Vector3(b[0],y0+.05,b[1])]);E.dirty=true;try{stat(U.fmt(Math.hypot(b[0]-a[0],b[1]-a[1])))}catch(x){}};
   const up=ev=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);try{el.releasePointerCapture(ev.pointerId)}catch(x){}E.scene.remove(ln);geo.dispose();E.dirty=true;
    if(Math.hypot(b[0]-a[0],b[1]-a[1])<.1)return;addWallLike(kind,a,b,y0)};
   el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up)}

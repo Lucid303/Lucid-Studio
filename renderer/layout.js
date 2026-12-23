@@ -70,8 +70,8 @@ body.r-ah.r-icons #rbody{display:flex}body.r-ah #rstrip{display:none}body.r-ah #
 header{position:relative}
 #bcrumb{color:var(--mut);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:22vw}
 #drvc .ok{display:none!important}#updb{height:32px!important;padding:0 14px!important;font-size:12px!important;font-weight:600!important;-webkit-app-region:no-drag;flex:none}#updb:disabled{opacity:.8;cursor:default}#sall{display:none!important}
-html body #gear{width:auto!important;height:32px;padding:0 14px;border-radius:8px!important;gap:8px;background:transparent!important;color:var(--ink);border:1px solid var(--line);font-size:14px;font-weight:400}
-html body #gear:hover{background:var(--acs,#e8f1fb)!important;border-color:var(--acs2,var(--acc))}
+html body #wcbar #gear{width:46px!important;height:100%!important;min-height:48px;padding:0!important;border-radius:0!important;background:transparent!important;color:var(--ink);border:0!important;display:flex;align-items:center;justify-content:center}#bcrumb{margin-left:10px}
+html body #wcbar #gear:hover{background:rgba(127,127,127,.18)!important}
 #gear svg{stroke:currentColor!important;width:16px;height:16px}
 `;document.head.append(css);
 
@@ -81,14 +81,14 @@ html body #gear:hover{background:var(--acs,#e8f1fb)!important;border-color:var(-
  const gs=document.createElement('div');gs.id='gsrch';gs.title='Search every board';gs.innerHTML='<span>Search all</span>';gs.onclick=()=>window.searchAll&&searchAll();
  const crumb=document.createElement('span');crumb.id='bcrumb';const logo=hd.querySelector('.logo');if(logo)logo.after(crumb);crumb.after(gs);
  const gear=$('#gear'),drvc=$('#drvc'),sp=hd.querySelector('.sp'),wc=$('#wcbar');
- if(gear){gear.innerHTML=gear.innerHTML+'<span>Settings</span>';gear.title='Settings';if(sp){sp.after(drvc,gear)}}
+ if(gear){gear.title='Settings';gear.classList.add('wc');if(wc)wc.prepend(gear);if(sp&&drvc)sp.after(drvc)}
  /* the backup pill only exists when something is wrong, and says it plainly */
  if(drvc){const fix=()=>{const p=drvc.querySelector('.pill');if(p&&/^No backup/.test(p.textContent)&&p.textContent!='No backup'){p.textContent='No backup'}};new MutationObserver(fix).observe(drvc,{childList:true,subtree:true,characterData:true});fix()}
 
  /* ---------- left panel (Library) ---------- */
  const lbar=document.createElement('div');lbar.className='pbar';lbar.innerHTML='<button class="pbtn" id="lbtn" title="Minimize the Library (Ctrl+B)"></button><span class="plab">Library</span>';
  const chips=document.createElement('div');chips.id='chips';
- const FL=[['all','All'],['board','Boards'],['plan','Plans'],['build','3D']];
+ const FL=[['all','All'],['board','Boards'],['plan','2D Build'],['build','3D Build']];
  FL.forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.dataset.k=k;b.onclick=()=>{P.f=k;keep();window.tabs()};chips.append(b)});
  side.insertBefore(lbar,tabsEl);side.insertBefore(chips,tabsEl);
 
@@ -133,7 +133,7 @@ html body #gear:hover{background:var(--acs,#e8f1fb)!important;border-color:var(-
  const wl=wire(lhot,side,'ahL'),wr=wire(rhot,rside,'ahR');
 
  /* ---------- library list: thumbnails, kind, filter ---------- */
- const KIND={board:'Board',plan:'Plan',world:'World',build:'3D build'};
+ const KIND={board:'Board',plan:'2D Build',world:'World',build:'3D Build'};
  function meta(b){const n=(a,w)=>{const c=(a||[]).length;return c+' '+w+(c==1?'':'s')};
   return b.type=='plan'?KIND.plan+' \u00b7 '+n(b.lv||[1],'level'):b.type=='world'?KIND.world+' \u00b7 '+n(b.ents,'entry').replace('entrys','entries').replace('entry','entry'):b.type=='build'?KIND.build+' \u00b7 '+n(b.parts,'part'):KIND.board+' \u00b7 '+n(b.items,'card')}
  const HUE={board:262,plan:28,world:330,build:165};
@@ -146,7 +146,7 @@ html body #gear:hover{background:var(--acs,#e8f1fb)!important;border-color:var(-
    e.hidden=!(P.f=='all'||P.f=='world'||P.f==(b.type||'board'))});
   chips.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.k==P.f))}
  const _tabs=window.tabs;window.tabs=function(){_tabs.apply(this,arguments);try{decorate()}catch(e){console.error(e)}};
- const _show=window.show;window.show=function(){rbody.innerHTML='';crumb.textContent=B()?('/ '+(B().name||'Untitled')):'';const r=_show.apply(this,arguments);syncStrip();return r};
+ const _show=window.show;window.show=function(){rbody.innerHTML='';crumb.textContent=B()?(B().name||'Untitled'):'';const r=_show.apply(this,arguments);syncStrip();return r};
 
  /* ---------- move the floating inspector / entry / timeline / tray panels into the right panel ---------- */
  const IDS=['wside','insp','epanel','tlpanel','trayp'];let had=false;
@@ -180,9 +180,13 @@ html body #gear:hover{background:var(--acs,#e8f1fb)!important;border-color:var(-
    radio(s1,'sbm','icons','Show icons','',mode=='icons',()=>setMode('icons'));
    radio(s1,'sbm','edge','Hide completely','',mode=='edge',()=>setMode('edge'));
    radio(s1,'sbm','auto','Auto hide','',mode=='auto',()=>setMode('auto'));
+   const s2=sec('Measurements');
+   radio(s2,'unit','metric','Metric','Metres and square metres',U.sys()=='metric',()=>{U.set('metric');unitsChanged()});
+   radio(s2,'unit','imperial','Imperial','Feet, inches and square feet',U.sys()=='imperial',()=>{U.set('imperial');unitsChanged()});
    renderProfiles(body,render);const rr=document.createElement('div');rr.className='row';body.append(rr);const rs=document.createElement('button');rs.textContent='Reset the panels';rs.onclick=()=>{P=Object.assign(P,{l:'open',r:'open',lvl:'icons',ahL:false,ahR:false,f:'all'});keep();apply();decorate();render()};rr.append(rs)};
   btn.onclick=render;if(tab==='appearance')render()};
 
+ window.unitsChanged=function(){try{const b=B();if(b&&b.type=='build'&&window.buildTab&&buildTab.refresh){buildTab.refresh()}else{try{showPlan&&0}catch(e){}}}catch(e){}try{if(typeof show=='function')show()}catch(e){}try{if(typeof draw=='function')draw()}catch(e){}};
  /* ---------- update notice: v1.14.9 put the "Update available" button inside a hidden container; show it in the top bar ---------- */
  const leg=$('#legacy');
  const liftUpd=()=>{const b=document.getElementById('updb');if(!b)return;if(b.parentNode!==hd){const bc=document.getElementById('bcrumb');if(bc)bc.after(b);else(drvc||gear).before(b)}
@@ -223,5 +227,5 @@ html body #gear:hover{background:var(--acs,#e8f1fb)!important;border-color:var(-
   btn.onclick=render;if(tab==='updates')render()};
 
  apply();try{decorate()}catch(e){}
- crumb.textContent=B()?('/ '+(B().name||'Untitled')):'';
+ crumb.textContent=B()?(B().name||'Untitled'):'';
 })();

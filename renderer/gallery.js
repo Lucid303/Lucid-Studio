@@ -53,7 +53,7 @@
   const g=document.createElement('div');g.id='fgal';
   g.innerHTML='<div class="gh"><b>'+(o.title||'Furniture')+'</b><input type="search" placeholder="Search"><button title="Close">\u2715</button></div><div class="gb"></div>';
   const body=g.querySelector('.gb'),q=g.querySelector('input');g.querySelector('button').onclick=close;
-  const card=(rec,saved)=>{const c=document.createElement('div');c.className='gc';c.title=rec.name+' ('+(+rec.w).toFixed(2)+' x '+(+rec.d).toFixed(2)+' x '+(+rec.h).toFixed(2)+' m)';
+  const card=(rec,saved)=>{const c=document.createElement('div');c.className='gc';c.title=rec.name+' ('+U.n(+rec.w)+' x '+U.n(+rec.d)+' x '+U.n(+rec.h)+' '+U.lu()+')';
    const im=document.createElement('img');try{im.src=thumb(rec)}catch(e){console.error(e)}const nm=document.createElement('span');nm.textContent=rec.name;c.append(im,nm);
    if(saved){const x=document.createElement('button');x.className='gx';x.textContent='\u2715';x.title='Delete this saved piece';x.onclick=async e=>{e.stopPropagation();if(await askYes('Delete your saved piece "'+rec.name+'"?')){S.myFurn=my().filter(m=>m.name!=rec.name);save();fill()}};c.append(x)}
    c.onclick=()=>{o.onPick(rec,saved);if(o.closeOnPick!==false)close()};return c};
