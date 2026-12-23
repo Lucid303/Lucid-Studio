@@ -64,11 +64,11 @@ body.l-ah #ledge,body.r-ah #redge{display:none!important}
 body.l-ah.l-icons #side .plab,body.l-ah #side .plab{display:block}body.l-ah.l-icons #chips{display:flex}body.l-ah.l-icons #tabs .tt{display:flex}
 body.r-ah.r-icons #rbody{display:flex}body.r-ah #rstrip{display:none}body.r-ah #rside .plab{display:block}
 /* header */
-#gsrch{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,34vw);height:32px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 14px;border-radius:99px;color:var(--mut);cursor:pointer;-webkit-app-region:no-drag;background:var(--paper);border:1px solid var(--line);font-size:14px}
+#gsrch{position:static;flex:1 1 180px;max-width:460px;margin-left:16px;min-width:140px;height:32px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 14px;border-radius:99px;color:var(--mut);cursor:pointer;-webkit-app-region:no-drag;background:var(--paper);border:1px solid var(--line);font-size:14px}
 #gsrch:hover{border-color:var(--acc)}#gsrch kbd{font:12px inherit;color:var(--mut);opacity:.8}
 header{position:relative}
 #bcrumb{color:var(--mut);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:22vw}
-#drvc .ok{display:none!important}#sall{display:none!important}
+#drvc .ok{display:none!important}#updb{height:32px!important;padding:0 14px!important;font-size:12px!important;font-weight:600!important;-webkit-app-region:no-drag;flex:none}#updb:disabled{opacity:.8;cursor:default}#sall{display:none!important}
 html body #gear{width:auto!important;height:32px;padding:0 14px;border-radius:8px!important;gap:8px;background:transparent!important;color:var(--ink);border:1px solid var(--line);font-size:14px;font-weight:400}
 html body #gear:hover{background:var(--acs,#e8f1fb)!important;border-color:var(--acs2,var(--acc))}
 #gear svg{stroke:currentColor!important;width:16px;height:16px}
@@ -77,12 +77,12 @@ html body #gear:hover{background:var(--acs,#e8f1fb)!important;border-color:var(-
  /* ---------- header ---------- */
  const IC={l:'<svg viewBox="0 0 16 16"><path d="M9 3L4 8l5 5"/><path d="M13 3L8 8l5 5" opacity=".0"/></svg>',r:'<svg viewBox="0 0 16 16"><path d="M7 3l5 5-5 5"/></svg>',
   det:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></svg>',add:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',fit:'<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'};
- const gs=document.createElement('div');gs.id='gsrch';gs.title='Search every board (Ctrl+Shift+F)';gs.innerHTML='<span>Search all</span><kbd>Ctrl+Shift+F</kbd>';gs.onclick=()=>window.searchAll&&searchAll();hd.append(gs);
- const crumb=document.createElement('span');crumb.id='bcrumb';const logo=hd.querySelector('.logo');if(logo)logo.after(crumb);
+ const gs=document.createElement('div');gs.id='gsrch';gs.title='Search every board (Ctrl+Shift+F)';gs.innerHTML='<span>Search all</span><kbd>Ctrl+Shift+F</kbd>';gs.onclick=()=>window.searchAll&&searchAll();
+ const crumb=document.createElement('span');crumb.id='bcrumb';const logo=hd.querySelector('.logo');if(logo)logo.after(crumb);crumb.after(gs);
  const gear=$('#gear'),drvc=$('#drvc'),sp=hd.querySelector('.sp'),wc=$('#wcbar');
  if(gear){gear.innerHTML=gear.innerHTML+'<span>Settings</span>';gear.title='Settings';if(sp){sp.after(drvc,gear)}}
  /* the backup pill only exists when something is wrong, and says it plainly */
- if(drvc)new MutationObserver(()=>{const p=drvc.querySelector('.pill');if(p&&/^No backup/.test(p.textContent)&&p.textContent!='No backup'){p.textContent='No backup'}}).observe(drvc,{childList:true,subtree:true,characterData:true});
+ if(drvc){const fix=()=>{const p=drvc.querySelector('.pill');if(p&&/^No backup/.test(p.textContent)&&p.textContent!='No backup'){p.textContent='No backup'}};new MutationObserver(fix).observe(drvc,{childList:true,subtree:true,characterData:true});fix()}
 
  /* ---------- left panel (Library) ---------- */
  const lbar=document.createElement('div');lbar.className='pbar';lbar.innerHTML='<button class="pbtn" id="lbtn" title="Minimize the Library (Ctrl+B)"></button><span class="plab">Library</span>';
@@ -181,6 +181,43 @@ html body #gear:hover{background:var(--acs,#e8f1fb)!important;border-color:var(-
    const s3=sec('Colours and look');const r=document.createElement('div');r.className='row';s3.append(r);const cp=document.createElement('button');cp.textContent='Colour profiles...';cp.onclick=()=>{document.querySelector('.mback')&&document.querySelector('.mback').remove();window.openSettings('prof')};r.append(cp);
    const rs=document.createElement('button');rs.textContent='Reset the panels';rs.onclick=()=>{P=Object.assign(P,{l:'open',r:'open',lvl:'icons',ahL:false,ahR:false,f:'all'});keep();apply();decorate();render()};r.append(rs)};
   btn.onclick=render;if(tab==='appearance')render()};
+
+ /* ---------- update notice: v1.14.9 put the "Update available" button inside a hidden container; show it in the top bar ---------- */
+ const leg=$('#legacy');
+ const liftUpd=()=>{const b=document.getElementById('updb');if(!b)return;if(b.parentNode!==hd)(drvc||gear).before(b);
+  if(b.dataset.inst)return;b.dataset.inst='1';
+  /* one click: download, swap the exe, restart */
+  b.addEventListener('click',async e=>{if(!(window.api&&api.installUpdate))return;e.stopImmediatePropagation();e.preventDefault();if(b.disabled)return;
+   try{if(window.save)save()}catch(x){}
+   const label=b.textContent;b.disabled=true;b.textContent='Downloading 0%';if(api.onUpd&&!window.__updWired){window.__updWired=1;api.onUpd(p=>{const u=document.getElementById('updb');if(u&&u.disabled)u.textContent='Downloading '+p+'%'})}
+   const r=await api.installUpdate();
+   if(r&&r.ok){b.textContent='Restarting...';return}
+   b.disabled=false;b.textContent=label;if(window.toastMsg)toastMsg((r&&r.reason)||'Update failed',1);
+   try{const x=await api.checkUpdate();if(x&&x.url)api.openUrl(x.url)}catch(z){}},true)};
+ if(leg)new MutationObserver(liftUpd).observe(leg,{childList:true,subtree:true});
+ new MutationObserver(liftUpd).observe(hd,{childList:true});liftUpd();
+
+ /* ---------- Settings > Updates (and a home for the old More menu items) ---------- */
+ const _os2=window.openSettings;
+ window.openSettings=function(tab){_os2(tab==='updates'?'backup':tab);const bar=document.querySelector('.modal .stabs');if(!bar)return;
+  const btn=document.createElement('button');btn.textContent='Updates';btn.dataset.k='updates';const ver=bar.querySelector('[data-k=ver]');ver?ver.before(btn):bar.append(btn);
+  const render=async()=>{const body=document.querySelector('.modal .mbody');if(!body)return;[...bar.children].forEach(b=>b.classList.toggle('on',b===btn));body.innerHTML='';
+   const sec=t=>{const s=document.createElement('div');s.className='sec';s.innerHTML='<b>'+t+'</b>';body.append(s);return s};
+   const s=sec('Updates');
+   if(!(window.api&&api.checkUpdate)){s.insertAdjacentHTML('beforeend','<div>Update checks only work in the desktop app (the exe).</div>');return}
+   const r0=await api.checkUpdate();
+   s.insertAdjacentHTML('beforeend','<div style="color:var(--mut);margin-bottom:8px">You are running v'+esc(r0.cur||'?')+'. The app asks GitHub for your newest release when it starts and every 6 hours. When one is newer, an "Update available" button appears in the top bar. Your GitHub repository must be public, and its build must have finished (the exe is attached to a Release, which appears about 3 minutes after you upload).</div>');
+   const r=document.createElement('div');r.className='row';s.append(r);const inp=document.createElement('input');inp.placeholder='yourname/lucid-studio';inp.value=r0.repo||'';inp.style.cssText='flex:1;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)';r.append(inp);
+   const out=document.createElement('div');out.style.cssText='margin:8px 0;min-height:20px';s.append(out);
+   const chk=async()=>{out.style.color='';out.textContent='Checking...';const v=inp.value.trim();if(v!==(r0.repo||'')){if(!await api.setRepo(v)){out.style.color='var(--danger)';out.textContent='That does not look like owner/name.';return}r0.repo=v}
+    const x=await api.checkUpdate();if(x.error){out.style.color='var(--danger)';out.textContent=x.error;return}if(!x.repo){out.textContent='Type your repository first.';return}
+    if(!x.tag){out.textContent='No release found yet. Upload to GitHub and wait for the build to finish.';return}
+    out.textContent=(x.tag==x.cur?'You have the newest version (v'+x.cur+').':'Newest release: v'+x.tag+' (you have v'+x.cur+').');try{window.checkUpdates&&checkUpdates(false)}catch(e){}};
+   const bs=document.createElement('button');bs.textContent='Save and check now';bs.className='on';bs.onclick=chk;r.append(bs);
+   if(r0.repo)chk();
+   const t=sec('Other tools');const tr=document.createElement('div');tr.className='row';t.append(tr);
+   (window.moreItems||[]).forEach(i=>{const b=document.createElement('button');b.textContent=i.t.replace(/ \(.*\)$/,'').replace(/ \/ set update repository$/,'');if(/update/i.test(i.t))return;b.onclick=()=>{const m=document.querySelector('.mback');if(m)m.remove();i.f()};tr.append(b)})};
+  btn.onclick=render;if(tab==='updates')render()};
 
  apply();try{decorate()}catch(e){}
  crumb.textContent=B()?('/ '+(B().name||'Untitled')):'';

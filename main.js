@@ -19,6 +19,30 @@ ipcMain.handle('backup',(e,txt)=>{try{fs.writeFileSync(path.join(app.getPath('us
   return{ok:true,path:d}}catch(x){return{ok:false}}});
 /* updates: looks at the newest GitHub release of the repo you set (the build workflow publishes one each time) */
 ipcMain.handle('checkUpdate',async()=>{const repo=cfg().repo;if(!repo)return{repo:null,cur:app.getVersion()};try{const r=await fetch('https://api.github.com/repos/'+repo+'/releases/latest',{headers:{'User-Agent':'Lucid-Studio','Accept':'application/vnd.github+json'}});if(!r.ok)return{repo,cur:app.getVersion(),error:'GitHub answered '+r.status+' (is the repository name right, and is it public?)'};const j=await r.json();return{repo,cur:app.getVersion(),tag:String(j.tag_name||'').replace(/^v/,''),url:j.html_url}}catch(e){return{repo,cur:app.getVersion(),error:'Could not reach GitHub: '+e.message}}});
+
+/* one-click update: download the new exe from the newest GitHub Release, then a tiny helper script swaps it in and restarts the app (portable exe only) */
+ipcMain.handle('installUpdate',async()=>{
+ const repo=cfg().repo,self=process.env.PORTABLE_EXECUTABLE_FILE,fail=reason=>({ok:false,reason});
+ if(process.platform!=='win32'||!self)return fail('Automatic update only works in the built exe. Opening the download page instead.');
+ if(!repo)return fail('No update repository set (Settings > Updates).');
+ try{
+  const r=await fetch('https://api.github.com/repos/'+repo+'/releases/latest',{headers:{'User-Agent':'Lucid-Studio','Accept':'application/vnd.github+json'}});
+  if(!r.ok)return fail('GitHub answered '+r.status);
+  const j=await r.json(),tag=String(j.tag_name||'').replace(/^v/,'');
+  if(!/^[\w.-]+$/.test(tag))return fail('Unexpected version name in the release.');
+  const a=(j.assets||[]).find(x=>/^Lucid-Studio-v[\w.-]+\.exe$/.test(x.name)&&String(x.browser_download_url).startsWith('https://github.com/'+repo+'/releases/download/'));
+  if(!a)return fail('That release has no exe attached yet. Wait for the build to finish, then try again.');
+  const tmp=path.join(app.getPath('temp'),'lucid-update-'+tag+'.exe'),d=await fetch(a.browser_download_url,{headers:{'User-Agent':'Lucid-Studio'}});
+  if(!d.ok||!d.body)return fail('Download failed ('+d.status+').');
+  const total=+d.headers.get('content-length')||a.size||0;let got=0,last=-1;const out=fs.createWriteStream(tmp);
+  for await(const ch of d.body){got+=ch.length;if(!out.write(ch))await new Promise(s=>out.once('drain',s));const p=total?Math.floor(got/total*100):0;if(p!==last){last=p;try{win.webContents.send('updProgress',p)}catch(e){}}}
+  await new Promise((s,x)=>{out.on('error',x);out.end(s)});
+  if((total&&got<total)||got<5e6){try{fs.unlinkSync(tmp)}catch(e){}return fail('The download was incomplete. Try again.')}
+  const dest=self,bat=path.join(app.getPath('temp'),'lucid-update.bat'),q=s=>String(s).replace(/%/g,'%%');
+  fs.writeFileSync(bat,['@echo off','set n=0',':w','set /a n+=1','del /f /q "'+q(self)+'" >nul 2>&1','if exist "'+q(self)+'" if %n% lss 60 (timeout /t 1 /nobreak >nul & goto w)','move /y "'+q(tmp)+'" "'+q(dest)+'" >nul','start "" "'+q(dest)+'"','(goto) 2>nul & del "%~f0"',''].join('\r\n'));
+  require('child_process').spawn('cmd.exe',['/c',bat],{detached:true,stdio:'ignore',windowsHide:true}).unref();
+  setTimeout(()=>app.quit(),400);return{ok:true,tag}
+ }catch(e){return fail('Update failed: '+e.message)}});
 ipcMain.handle('setRepo',(e,r)=>{r=String(r||'').trim().replace(/^https?:\/\/github\.com\//,'').replace(/\/$/,'');if(r&&!/^[\w.-]+\/[\w.-]+$/.test(r))return false;setCfg({repo:r});return true});
 ipcMain.handle('openUrl',(e,u)=>{if(/^https:\/\/github\.com\//.test(String(u)))shell.openExternal(u);return true});
 ipcMain.handle('loadLocal',()=>{try{return fs.readFileSync(path.join(app.getPath('userData'),'studio-local.json'),'utf8')}catch(e){return null}});

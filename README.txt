@@ -1,4 +1,4 @@
-LUCID STUDIO v1.16.0
+LUCID STUDIO v1.16.3
 
 GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
 1. Make a new GitHub repository (private is fine).
@@ -7,7 +7,7 @@ GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
    if it is missing, click Add file > Create new file, type  .github/workflows/build.yml
    as the name, and paste in the text of build-workflow-copy.yml.
 4. Open the Actions tab. The build starts by itself (or click Build Lucid Studio > Run workflow).
-5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.16.0.exe).
+5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.16.3.exe).
 Every time you upload a new version, GitHub rebuilds it.
 
 BACKUP DRIVE
@@ -43,3 +43,6 @@ Top bar: search (Ctrl+Shift+F), a red "No backup" pill only when no backup drive
 Left panel = Library (all boards, plans, worlds and 3D builds, with kind filters). Right panel = Details (inspector, entry and timeline panels).
 Minimize either panel with the arrow just under the top bar (Ctrl+B left, Ctrl+Shift+B right).
 Settings > Appearance: choose "show icons" or "hide completely" for minimized panels, and turn on auto-hide for either panel (it slides in when you move the mouse to that edge).
+
+ONE-CLICK UPDATE (v1.16.2)
+When "Update available" shows in the top bar, click it. The app downloads the newest exe from your GitHub Release, closes, swaps itself for the new file (same file name and folder as before, so desktop, taskbar and Start menu shortcuts keep working) and starts again. The file name keeps the version you first installed; the real version is shown in Settings > Updates. Your boards are stored separately and are kept. Needs the built exe, a public repo and a finished Release; otherwise it opens the download page.
