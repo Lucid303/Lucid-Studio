@@ -1,4 +1,6 @@
 name: Build Lucid Studio
+permissions:
+  contents: write
 on:
   push:
     branches: [main, master]
@@ -18,3 +20,11 @@ jobs:
           name: Lucid-Studio-exe
           path: dist/Lucid-Studio-v*.exe
           if-no-files-found: error
+      - name: Read version
+        shell: bash
+        run: echo "VER=$(node -p \"require('./package.json').version\")" >> "$GITHUB_ENV"
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VER }}
+          name: Lucid Studio v${{ env.VER }}
+          files: dist/Lucid-Studio-v*.exe

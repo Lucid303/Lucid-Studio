@@ -17,6 +17,14 @@ ipcMain.handle('backup',(e,txt)=>{try{fs.writeFileSync(path.join(app.getPath('us
   if(n-lastStamp>120000){lastStamp=n;fs.writeFileSync(path.join(d,'studio-backup-'+new Date().toISOString().replace(/[:.]/g,'-').slice(0,19)+'.json'),txt);
    const old=fs.readdirSync(d).filter(f=>f.startsWith('studio-backup-')).sort();while(old.length>30)fs.unlinkSync(path.join(d,old.shift()))}
   return{ok:true,path:d}}catch(x){return{ok:false}}});
+/* updates: looks at the newest GitHub release of the repo you set (the build workflow publishes one each time) */
+ipcMain.handle('checkUpdate',async()=>{const repo=cfg().repo;if(!repo)return{repo:null,cur:app.getVersion()};try{const r=await fetch('https://api.github.com/repos/'+repo+'/releases/latest',{headers:{'User-Agent':'Lucid-Studio','Accept':'application/vnd.github+json'}});if(!r.ok)return{repo,cur:app.getVersion(),error:'GitHub answered '+r.status+' (is the repository name right, and is it public?)'};const j=await r.json();return{repo,cur:app.getVersion(),tag:String(j.tag_name||'').replace(/^v/,''),url:j.html_url}}catch(e){return{repo,cur:app.getVersion(),error:'Could not reach GitHub: '+e.message}}});
+ipcMain.handle('setRepo',(e,r)=>{r=String(r||'').trim().replace(/^https?:\/\/github\.com\//,'').replace(/\/$/,'');if(r&&!/^[\w.-]+\/[\w.-]+$/.test(r))return false;setCfg({repo:r});return true});
+ipcMain.handle('openUrl',(e,u)=>{if(/^https:\/\/github\.com\//.test(String(u)))shell.openExternal(u);return true});
+ipcMain.handle('loadLocal',()=>{try{return fs.readFileSync(path.join(app.getPath('userData'),'studio-local.json'),'utf8')}catch(e){return null}});
+ipcMain.handle('driveState',()=>{const d=cfg().dir;return{set:!!d,ok:!!d&&fs.existsSync(d),dir:d||null}});
+ipcMain.handle('listBackups',()=>{try{const d=cfg().dir;return fs.readdirSync(d).filter(f=>/^studio-(backup-.*|latest)\.json$/.test(f)).map(f=>({name:f,time:fs.statSync(path.join(d,f)).mtimeMs,size:fs.statSync(path.join(d,f)).size})).sort((a,b)=>b.time-a.time)}catch(e){return[]}});
+ipcMain.handle('restoreFile',(e,n)=>{try{if(!/^studio-(backup-[\w-]+|latest)\.json$/.test(n))return null;return fs.readFileSync(path.join(cfg().dir,n),'utf8')}catch(x){return null}});
 ipcMain.handle('restore',()=>{try{return fs.readFileSync(path.join(cfg().dir,'studio-latest.json'),'utf8')}catch(e){return null}});
 
 /* electron has no prompt(), so this gives the app one */
@@ -36,8 +44,13 @@ ipcMain.handle('pinterest',async(e,url)=>{const w=new BrowserWindow({width:1100,
  try{w.loadURL(url).catch(()=>{});
   for(;;){if(w.isDestroyed())throw new Error('The Pinterest window was closed before collecting');await inject();
    if(await w.webContents.executeJavaScript('!!window.__lucidGo').catch(()=>false))break;await new Promise(r=>setTimeout(r,700))}
-  const urls=await w.webContents.executeJavaScript(`(async()=>{const s=new Set();let same=0,last=0;for(let i=0;i<80&&same<4&&s.size<300;i++){document.querySelectorAll('a[href*="/pin/"] img').forEach(im=>{const u=im.currentSrc||im.src;if(/i\\.pinimg\\.com/.test(u)&&!/\\/(30x30|60x60|75x75)/.test(u))s.add(u.replace(/\\/\\d+x(\\d+)?(_RS)?\\//,'/736x/'))});window.scrollBy(0,1200);await new Promise(r=>setTimeout(r,900));same=s.size==last?same+1:0;last=s.size}return[...s]})()`);
-  const out=[];for(const u of urls){try{const r=await w.webContents.session.fetch(u);out.push('data:'+(r.headers.get('content-type')||'image/jpeg')+';base64,'+Buffer.from(await r.arrayBuffer()).toString('base64'))}catch(x){}}
+  const COLLECT=`(async()=>{const s=new Set();let same=0,last=0;for(let i=0;i<80&&same<4&&s.size<300;i++){document.querySelectorAll('a[href*="/pin/"] img').forEach(im=>{const u=im.currentSrc||im.src;if(/i\\.pinimg\\.com/.test(u)&&!/\\/(30x30|60x60|75x75)/.test(u))s.add(u.replace(/\\/\\d+x(\\d+)?(_RS)?\\//,'/736x/'))});window.scrollBy(0,1200);await new Promise(r=>setTimeout(r,900));same=s.size==last?same+1:0;last=s.size}return[...s]})()`;
+  const secScan=`(()=>{const p=location.pathname.split('/').filter(Boolean);if(p.length!=2)return{board:decodeURIComponent(p[p.length-1]||'Pinterest').replace(/-/g,' '),secs:[]};const out=new Map();document.querySelectorAll('a[href]').forEach(a=>{let h;try{h=new URL(a.href,location.href)}catch(e){return}if(h.hostname!=location.hostname)return;const q=h.pathname.split('/').filter(Boolean);if(q.length==3&&q[0]==p[0]&&q[1]==p[1]&&!/^(pins|_created|_saved|more_ideas|activity)$/.test(q[2])&&!out.has(h.pathname))out.set(h.pathname,{url:h.href,name:((a.innerText||'').trim().split('\\n')[0].replace(/\\s*\\d+\\s*pins?$/i,'').trim())||decodeURIComponent(q[2]).replace(/-/g,' ')})});return{board:decodeURIComponent(p[1]).replace(/-/g,' '),secs:[...out.values()].slice(0,30)}})()`;
+  const info=await w.webContents.executeJavaScript(secScan).catch(()=>({board:'Pinterest',secs:[]}));
+  const grab=async urls=>{const out=[];for(const u of urls){try{const r=await w.webContents.session.fetch(u);out.push('data:'+(r.headers.get('content-type')||'image/jpeg')+';base64,'+Buffer.from(await r.arrayBuffer()).toString('base64'))}catch(x){}}return out};
+  const groups=[{name:info.board,imgs:await grab(await w.webContents.executeJavaScript(COLLECT))}];
+  for(const sc of info.secs){if(w.isDestroyed())break;try{await w.loadURL(sc.url).catch(()=>{});await new Promise(r=>setTimeout(r,3000));groups.push({name:sc.name,imgs:await grab(await w.webContents.executeJavaScript(COLLECT))})}catch(x){}}
+  const out=groups.filter(g=>g.imgs.length);
   return out}finally{if(!w.isDestroyed())w.destroy();refocus()}});
 
 /* Google Docs / Sheets / Slides: downloads the text export using your Google sign-in */

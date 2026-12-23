@@ -57,7 +57,7 @@ window.openSettings=function(tab){_os13(tab==='types'?'backup':tab);const bar=do
 
 /* ---------- board tools: Unsorted tray and layers ---------- */
 function placeAtView(){const v=document.getElementById('view');return{x:v.scrollLeft/bz+120,y:v.scrollTop/bz+120}}
-function renderTray(p){p.innerHTML='';const hd=ek('div',{},p);hd.innerHTML='<b style="font-size:15px">Unsorted</b> <span style="color:var(--mut,#5b6673);font-size:12px">cards kept aside, not on the board</span>';
+function renderTray(p){p.innerHTML='';const hd=ek('div',{},p);hd.innerHTML='<b style="font-size:16px">Unsorted</b> <span style="color:var(--mut,#5b6673);font-size:12px">cards kept aside, not on the board</span>';
  ek('button',{textContent:'Close',style:'float:right'},hd).onclick=()=>p.remove();
  const L=B().tray||[];
  if(!L.length){ek('div',{textContent:'Nothing here. Right-click a card and choose "Send to Unsorted".'},p).style.margin='12px 0';return}
@@ -84,13 +84,13 @@ ctxExtras.push((it,items,T)=>{
  items.push({t:'Send to Unsorted',f:()=>{B().tray=B().tray||[];const gone=new Set(T);B().items=B().items.filter(i=>!gone.has(i));T.forEach(o=>{delete o.col;B().tray.push(o)});msel.clear();save();show()}});
  if(it.t=='shape')items.push({sep:1},{t:'Bold text',f:()=>{it.tb=!it.tb;rebuild(it);save()}},{t:'Italic text',f:()=>{it.ti=!it.ti;rebuild(it);save()}},{t:'Text size',sub:[12,14,18,24,32].map(n=>({t:n+' px',f:()=>{it.tsz=n;rebuild(it);save()}}))});
  if(it.t=='img')items.push({t:'Edit in paint editor',f:()=>openPaint(it.src,s=>setImgSrc(it,s))});
- if(it.t=='audio'||it.t=='video')items.push({t:'Trim (start and end)...',f:()=>trimDialog(it)},...(it.t=='audio'?[{t:'Export trimmed audio (WAV)',f:()=>exportWav(it)}]:[]));
+ if(it.t=='audio'||it.t=='video')items.push({t:'Trim (start and end)...',f:()=>trimDialog(it)},...(it.t=='audio'?[{t:'Export trimmed audio (WAV)',f:()=>exportWav(it)},{t:'Cut out a section...',f:()=>lucidCut(it)},{t:'Join with another audio card...',f:()=>lucidJoin(it)},...(it.srcBak?[{t:'Undo last cut',f:()=>{it.src=it.srcBak;delete it.srcBak;save();rebuild(it)}}]:[])]:[{t:'Export trimmed video (WebM)',f:()=>lucidExportVideo(it)}]));
 });
 const _mk13=window.mk;
 window.mk=function(it){const d=_mk13(it);
  if(it.rot)d.style.transform='rotate('+it.rot+'deg)';
  if((B().hiddenLayers||[]).includes(it.layer||0))d.style.display='none';
- if(it.t=='shape'){const x=d.querySelector('.stext');if(x){x.style.fontWeight=it.tb?'700':'';x.style.fontStyle=it.ti?'italic':'';x.style.fontSize=(it.tsz||14)+'px'}}
+ if(it.t=='shape'){const x=d.querySelector('.stext');if(x){x.style.fontWeight=it.tb?'600':'';x.style.fontStyle=it.ti?'italic':'';x.style.fontSize=(it.tsz||14)+'px'}}
  if(it.t=='entry'&&!it.img&&!it.color){const av=d.querySelector('.eav');const ty=typeFor(it.kind);if(av&&ty&&hexOk(ty.color))av.style.background=ty.color}
  const m=d.querySelector('audio,video');
  if(m&&!m.dataset.trimmed){m.dataset.trimmed=1;
@@ -118,12 +118,12 @@ async function exportWav(it){try{const buf=await (await fetch(it.src)).arrayBuff
 /* ---------- paint editor (image editor) ---------- */
 function openPaint(src,onSave){
  const ov=ek('div',{className:'mback'},document.body);ov.style.zIndex=1000001;
- const box=ek('div',{},ov);box.style.cssText='position:absolute;inset:16px;background:#fff;color:#17202b;border-radius:10px;display:flex;flex-direction:column;overflow:hidden';
+ const box=ek('div',{},ov);box.style.cssText='position:absolute;inset:16px;background:var(--card);color:var(--ink);border-radius:12px;display:flex;flex-direction:column;overflow:hidden';
  const bar=ek('div',{},box);bar.style.cssText='display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px;border-bottom:1px solid #ccc';
  const wrap=ek('div',{},box);wrap.style.cssText='flex:1;overflow:auto;background:#8a8f96;display:flex;align-items:flex-start;justify-content:center;padding:12px';
  const cv=ek('canvas',{},wrap);cv.style.cssText='background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.3);cursor:crosshair;flex:none';
  const cx=cv.getContext('2d',{willReadFrequently:true});
- let tool='brush',col='#1f4fd8',size=6,undo=[],st=null,snap=null;
+ let tool='brush',col=TC().acc,size=6,undo=[],st=null,snap=null;
  const push=()=>{undo.push(cx.getImageData(0,0,cv.width,cv.height));if(undo.length>40)undo.shift()};
  const blank=(w,h)=>{cv.width=w;cv.height=h;cx.fillStyle='#ffffff';cx.fillRect(0,0,w,h)};
  if(src){const im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height));blank(Math.round(im.width*k),Math.round(im.height*k));cx.drawImage(im,0,0,cv.width,cv.height);undo=[]};im.src=src}else blank(900,600);
@@ -148,7 +148,7 @@ function openPaint(src,onSave){
   cx.putImageData(img,0,0)}
  cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);const p=pos(e);
   if(tool=='fill'){push();fill(Math.round(p[0]),Math.round(p[1]));return}
-  if(tool=='text'){const t=prompt('Text to add');if(t){push();cx.fillStyle=col;cx.font=(size*3)+'px sans-serif';cx.fillText(t,p[0],p[1])}return}
+  if(tool=='text'){const t=prompt('Text to add');if(t){push();cx.fillStyle=col;cx.font=(size*3)+'px Inter,Segoe UI,system-ui,sans-serif';cx.fillText(t,p[0],p[1])}return}
   push();st=p;snap=cx.getImageData(0,0,cv.width,cv.height);
   if(tool=='brush'||tool=='eraser'){cx.beginPath();cx.moveTo(p[0],p[1]);cx.lineCap='round';cx.lineJoin='round';cx.lineWidth=size;cx.strokeStyle=tool=='eraser'?'#ffffff':col;cx.fillStyle=cx.strokeStyle}};
  cv.onpointermove=e=>{if(!st)return;const p=pos(e);
@@ -181,15 +181,15 @@ function exportSVG(){const b=B();if(b.type!='board'||!b.items.length)return aler
  let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${bb.x0} ${bb.y0} ${bb.W} ${bb.H}" width="${Math.round(bb.W)}" height="${Math.round(bb.H)}"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#33415c"/></marker></defs><rect x="${bb.x0}" y="${bb.y0}" width="${bb.W}" height="${bb.H}" fill="#f3f1ec"/>`;
  (b.lines||[]).forEach(l=>{const A=b.items.find(x=>x.id==l.a),C=b.items.find(x=>x.id==l.b);if(!A||!C)return;const p=portPt(A,C,l.pa),q=portPt(C,A,l.pb);
   const mid=[(A.x+A.w/2+C.x+C.w/2)/2,(A.y+A.h/2+C.y+C.h/2)/2];const cc=(l.st=='curve'&&l.cp)?[mid[0]+l.cp[0],mid[1]+l.cp[1]]:null;const d=linePath(p,q,l.st,cc);
-  s+=`<path d="${d}" fill="none" stroke="${l.lc||'#33415c'}" stroke-width="${l.lw||2.5}" ${l.dash?'stroke-dasharray="8 6"':''} ${l.arrow?'marker-end="url(#ah)"':''}/>`;
-  if(l.t)s+=`<text x="${(p[0]+q[0])/2}" y="${(p[1]+q[1])/2-6}" text-anchor="middle" font-size="13" fill="#17202b">${attrEsc(l.t)}</text>`});
+  s+=`<path d="${d}" fill="none" stroke="${l.lc||TC().ink}" stroke-width="${l.lw||2.5}" ${l.dash?'stroke-dasharray="8 6"':''} ${l.arrow?'marker-end="url(#ah)"':''}/>`;
+  if(l.t)s+=`<text x="${(p[0]+q[0])/2}" y="${(p[1]+q[1])/2-6}" text-anchor="middle" font-size="14" fill="${TC().ink}">${attrEsc(l.t)}</text>`});
  b.items.forEach(it=>{const cx=it.x+it.w/2,cy=it.y+it.h/2,tr=it.rot?` transform="rotate(${it.rot} ${cx} ${cy})"`:'';const txt=it.text||it.name||it.title||'';
   const fill=it.c||(it.t=='col'?'#e4e8ee':'#ffffff');
   const geo=it.t=='shape'&&it.shape=='ellipse'?`<ellipse cx="${cx}" cy="${cy}" rx="${it.w/2}" ry="${it.h/2}" fill="${fill}" stroke="#33415c" stroke-width="2"/>`:
    it.t=='shape'&&it.shape=='diamond'?`<polygon points="${cx},${it.y} ${it.x+it.w},${cy} ${cx},${it.y+it.h} ${it.x},${cy}" fill="${fill}" stroke="#33415c" stroke-width="2"/>`:
    `<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" rx="${it.t=='shape'&&it.shape=='term'?it.h/2:6}" fill="${fill}" stroke="#33415c" stroke-width="1.5"/>`;
   const lines=String(txt).split('\n').slice(0,12);
-  s+=`<g${tr}>${geo}${lines.map((ln,k)=>`<text x="${it.x+10}" y="${it.y+22+k*18}" font-size="${it.tsz||14}" font-weight="${it.tb?700:400}" font-style="${it.ti?'italic':'normal'}" fill="#17202b">${attrEsc(ln)}</text>`).join('')}</g>`});
+  s+=`<g${tr}>${geo}${lines.map((ln,k)=>`<text x="${it.x+10}" y="${it.y+22+k*18}" font-size="${it.tsz||14}" font-weight="${it.tb?700:400}" font-style="${it.ti?'italic':'normal'}" fill="${TC().ink}">${attrEsc(ln)}</text>`).join('')}</g>`});
  s+='</svg>';download((b.name||'board').replace(/[^\w\- ]+/g,'-')+'.svg','image/svg+xml',s)}
 function shapeStyle(it){if(it.t=='shape'){if(it.shape=='ellipse')return 'ellipse;whiteSpace=wrap;html=1;';if(it.shape=='diamond')return 'rhombus;whiteSpace=wrap;html=1;';if(it.shape=='term')return 'rounded=1;arcSize=50;whiteSpace=wrap;html=1;'}return 'rounded=1;whiteSpace=wrap;html=1;'}
 function exportDrawio(){const b=B();if(b.type!='board'||!b.items.length)return alert('Open a board with some cards first.');

@@ -1,4 +1,4 @@
-LUCID STUDIO v1.14.0
+LUCID STUDIO v1.15.1
 
 GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
 1. Make a new GitHub repository (private is fine).
@@ -7,7 +7,7 @@ GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
    if it is missing, click Add file > Create new file, type  .github/workflows/build.yml
    as the name, and paste in the text of build-workflow-copy.yml.
 4. Open the Actions tab. The build starts by itself (or click Build Lucid Studio > Run workflow).
-5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.14.0.exe).
+5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.15.1.exe).
 Every time you upload a new version, GitHub rebuilds it.
 
 BACKUP DRIVE
@@ -31,3 +31,9 @@ IF GITHUB SAYS "No files were found with the provided path"
 Your repository still has an OLD .github/workflows/build.yml (hidden folders are skipped when you drag files in).
 Fix: on GitHub open .github/workflows/build.yml, click the pencil icon, replace everything with the text of build-workflow-copy.yml, and commit.
 (Version 1.6.1 also makes the build leave a copy named Lucid-Studio.exe, so even the old file finds something.)
+
+UPDATE CHECK (v1.15.1)
+The GitHub build now also publishes a Release (tag v<version>) with the exe attached. In the app, click More > Check for updates / set update repository, type your GitHub repo as owner/name (it must be public to be checked), and the app will show an "Update available" button when a newer release exists.
+
+3D BUILD TAB (v1.15.1)
++ > 3D build makes a Roblox Studio style tab: add Block, Ball, Cylinder, Wedge and Cone parts; Move, Scale and Rotate tools with handles; Explorer and Properties panels; materials, colours, transparency; Group; Union, Negate, Intersect; snapping; undo and redo; export OBJ, STL or a picture. Floor plan > Link to ... fills the tab from a floor plan and keeps it in sync. It uses three.js (MIT licence, in renderer/vendor). There is no scripting.
