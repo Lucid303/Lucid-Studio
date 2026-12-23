@@ -100,7 +100,7 @@ function boardMouse(v,st){msel.clear();applyZoom();v.addEventListener('wheel',e=
    v.onpointermove=ev=>{if(Math.abs(ev.clientX-sx)+Math.abs(ev.clientY-sy)>4)panned=true;v.scrollLeft=l-(ev.clientX-sx);v.scrollTop=t-(ev.clientY-sy)};
    v.onpointerup=()=>{v.onpointermove=null;v.onpointerup=null};return}
   if(e.button!=0||(e.target!=v&&e.target!=st))return;
-  clearSel();const r=v.getBoundingClientRect(),ox=(v.scrollLeft+e.clientX-r.left)/bz,oy=(v.scrollTop+e.clientY-r.top)/bz,rb=document.createElement('div');rb.className='rb';st.append(rb);v.setPointerCapture(e.pointerId);
+  clearSel();const r=v.getBoundingClientRect(),ox=(v.scrollLeft+e.clientX-r.left)/bz,oy=(v.scrollTop+e.clientY-r.top)/bz,rb=document.createElement('div');rb.className='rb';rb.style.display='none';st.append(rb);v.setPointerCapture(e.pointerId);
   v.onpointermove=ev=>{const x=(v.scrollLeft+ev.clientX-r.left)/bz,y=(v.scrollTop+ev.clientY-r.top)/bz;rb.style.cssText='left:'+Math.min(ox,x)+'px;top:'+Math.min(oy,y)+'px;width:'+Math.abs(x-ox)+'px;height:'+Math.abs(y-oy)+'px'};
   v.onpointerup=ev=>{const x=(v.scrollLeft+ev.clientX-r.left)/bz,y=(v.scrollTop+ev.clientY-r.top)/bz,x0=Math.min(ox,x),x1=Math.max(ox,x),y0=Math.min(oy,y),y1=Math.max(oy,y);rb.remove();v.onpointermove=null;v.onpointerup=null;
    B().items.forEach(it=>{if(it.x<x1&&it.x+it.w>x0&&it.y<y1&&it.y+it.h>y0){msel.add(it);const el=document.querySelector('.it[data-id="'+it.id+'"]');if(el)el.classList.add('sel')}})}})}
@@ -119,7 +119,7 @@ function addTab(type){const n=S.boards.filter(b=>b.type==type).length+1;S.boards
 function plusMenu(btn){const r=btn.getBoundingClientRect(),ty=B().type,it=[];
  if(ty=='board')it.push({h:'Add to this board'},{t:'Note',f:()=>newItem('note')},{t:'Entry (character, place, item, anything)',f:()=>{const it=newItem('entry',{name:'New entry',kind:defKindName(),tags:['WIP'],fields:{}});openEntry(it)}},{t:'Timeline of entries',f:timelineView},{t:'To-do list',f:()=>newItem('todo')},{t:'Heading',f:()=>newItem('head')},{t:'Document',f:()=>newItem('doc')},{t:'Table',f:()=>newItem('table')},{t:'Shapes...',f:()=>shapesMenu(r)},{t:'Column',f:()=>newItem('col')},{t:'Color',f:()=>newItem('color')},{t:'Link card',f:()=>newItem('link')},{t:'Map',f:()=>newItem('map')},{t:'Sketch',f:()=>newItem('draw')},{t:'Sub-board',f:newBoardCard},{t:'Connector (line you attach to cards)',f:()=>newConnector()},{sep:1},{h:'Files'},{t:'Image',f:()=>$('#fi').click()},{t:'Upload file, audio or video',f:uploadFile},{t:'Export as web page',f:exportBoard},{t:'Export as PNG image',f:()=>exportImage('png')},{t:'Export as PDF',f:()=>exportImage('pdf')},{sep:1},{h:'Import'},{t:'Pinterest board',f:impPin},{t:'Google Doc, Sheet or Slides',f:impG},{t:'Connect Google',f:gConnect});
  if(ty=='world')it.push({h:'Add to this world'},...Object.keys(WT).map(k=>({t:k[0].toUpperCase()+k.slice(1),f:()=>wNew(k)})));
- if(ty=='plan')it.push({h:'Add to this plan'},{t:'Another floor',f:addLevel},{t:'Stairs',f:()=>{fsel='Stairs';tool='furn';tools()}},{sep:1},{h:'Import'},{t:'Plan image (PNG or JPG)',f:impPlan},{t:'Space Planner export (DXF, pick one or more floors)',f:impSP},{t:'Other DXF drawing (lines only)',f:impDxf},{sep:1},{h:'Export'},{t:'CAD file (.dxf)',f:()=>exportPlanDxf()});
+ if(ty=='plan')it.push({h:'Add to this plan'},{t:'Another floor',f:addLevel},{t:'Stairs',f:()=>{fsel='Stairs';tool='furn';tools()}});
  showMenu(r.left,r.bottom+4,it)}
 function ctxItem(it,d,e){const T=msel.has(it)?[...msel]:[it],n=T.length>1?' '+T.length+' cards':'';
  const items=[{t:'Duplicate'+n,f:()=>{clearSel();T.forEach(o=>{msel.add(o);const el=cardEl(o);if(el)el.classList.add('sel')});sel=T[T.length-1];dupSel()}},
@@ -323,7 +323,10 @@ function impPlan(file){const go=f=>{const r=new FileReader();r.onload=()=>{const
  if(typeof File!='undefined'&&file instanceof File){go(file);return}const f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=()=>{if(f.files[0])go(f.files[0])};f.click()}
 function underDraw(g,uu){const u=uu||curUnder();if(!u||u.hide)return;let im=UC[u.src];if(!im){im=UC[u.src]=new Image();im.onload=draw;im.src=u.src;return}if(!im.complete)return;
  g.globalAlpha=(u.op==null?.5:u.op)*(window.__fop==null?1:window.__fop);if(u.mul!==false)g.globalCompositeOperation='multiply';g.drawImage(im,V.ox+u.x*V.s,V.oy+u.y*V.s,u.w*V.s,u.w*V.s*im.height/im.width);g.globalCompositeOperation='source-over';g.globalAlpha=1}
-function imgTools(add){const u=curUnder();add(u?'Replace image':'Import image',impPlan);if(!u)return;const t=document.getElementById('tools');
+function importMenu(b){const r=b.getBoundingClientRect(),u=curUnder();showMenu(r.left,r.bottom+2,[{h:'Import into this plan'},{t:u?'Image: replace the blueprint picture (PNG or JPG)':'Image: blueprint picture (PNG or JPG)',f:impPlan},{t:'Space Planner export (DXF, pick one or more floors)',f:impSP},{t:'Other DXF drawing (lines only)',f:impDxf}])}
+function exportMenu(b){const r=b.getBoundingClientRect(),pic=f=>()=>{const keep=[selS,selX];selS=null;selX=[];draw();window.saveCanvasAs(document.getElementById('c2'),f,B().name||'plan');selS=keep[0];selX=keep[1];draw()};
+ showMenu(r.left,r.bottom+2,[{h:'Drawings'},{t:'CAD file (.dxf)',f:()=>exportPlanDxf()},{t:'Vector drawing (.svg)',f:()=>exportPlanSvg()},{sep:1},{h:'Pictures'},{t:'PNG (.png)',f:pic('png')},{t:'JPEG (.jpg)',f:pic('jpg')},{t:'WebP (.webp)',f:pic('webp')}])}
+function imgTools(add){const u=curUnder();const ib=add('Import',()=>importMenu(ib));ib.title='Import a picture, a Space Planner file or a DXF drawing';const eb=add('Export',()=>exportMenu(eb));eb.title='Export this plan as CAD, vector or picture';if(!u)return;const t=document.getElementById('tools');
  const lab=document.createElement('label');lab.style.cssText='display:flex;align-items:center;gap:6px;font-size:12px';lab.append('Opacity');const r=document.createElement('input');r.type='range';r.min=5;r.max=100;r.value=Math.round((u.op==null?.5:u.op)*100);r.style.cssText='width:110px;padding:0';r.oninput=()=>{u.op=r.value/100;draw()};r.onchange=()=>save();lab.append(r);t.append(lab);
  add('Move image',()=>{tool='imgmove';calA=null;tools()},tool=='imgmove');add('Set scale',()=>{tool='imgcal';calA=null;stat('Click two points on the image whose real distance you know');tools()},tool=='imgcal');
  add('Set width',async ()=>{const v=parseFloat((await askText('New width of the image in meters',u.w.toFixed(2))));if(v>0){u.w=v;save();draw()}});
@@ -479,7 +482,7 @@ const isSel=(k,i)=>!window.__noSel&&(selS&&selS.k==k&&selS.i==i)||selX.some(o=>o
 function selItems(){return (selS?[selS]:[]).concat(selX)}
 function segDist(a,b,w){const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy||1,k=Math.max(0,Math.min(1,((w[0]-a[0])*dx+(w[1]-a[1])*dy)/L));return Math.hypot(w[0]-a[0]-k*dx,w[1]-a[1]-k*dy)}
 function origOf(o){if(o.k=='p'){const q=(B().polys||[])[o.i];return{o,pp:q.p.map(c=>[...c])}}if(o.k=='w'){const q=B().walls[o.i];return{o,a:[...q.a],b:[...q.b]}}const L=o.k=='f'?B().furn:B().labels,v=L[o.i];return{o,x:v.x,y:v.y}}
-function selPick(w,ev){const add=!!(ev&&ev.shiftKey);const F=B().furn||[],Ls=B().labels||[],W=B().walls||[];let hit=null;
+function selPick(w,ev){const add=!!(ev&&(ev.shiftKey||ev.ctrlKey||ev.metaKey));const F=B().furn||[],Ls=B().labels||[],W=B().walls||[];let hit=null;
  for(let i=F.length-1;i>=0;i--)if(inFurn(F[i],w)){hit={k:'f',i};break}
  if(!hit)for(let i=Ls.length-1;i>=0;i--){const l=Ls[i],fs=l.s||14,hw=String(l.t).length*.3*fs/V.s,hh=fs/V.s;if(w[0]>l.x-hw-.1&&w[0]<l.x+hw+.1&&w[1]>l.y-hh&&w[1]<l.y+.4*hh){hit={k:'l',i};break}}
  if(!hit){const tol=Math.max(.18,8/V.s);let best=-1,bd=1e9;W.forEach((q,i)=>{const d=segDist(q.a,q.b,w);if(d>tol)return;const sc=d+((q.k=='d'||q.k=='n')?0:.06);if(sc<bd){bd=sc;best=i}});if(best>=0)hit={k:'w',i:best}}

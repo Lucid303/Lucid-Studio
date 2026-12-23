@@ -204,7 +204,8 @@ html body #gear:hover{background:var(--acs,#e8f1fb)!important;border-color:var(-
   const render=async()=>{const body=document.querySelector('.modal .mbody');if(!body)return;[...bar.children].forEach(b=>b.classList.toggle('on',b===btn));body.innerHTML='';
    const sec=t=>{const s=document.createElement('div');s.className='sec';s.innerHTML='<b>'+t+'</b>';body.append(s);return s};
    const s=sec('Updates');
-   if(!(window.api&&api.checkUpdate)){s.insertAdjacentHTML('beforeend','<div>Update checks only work in the desktop app (the exe).</div>');return}
+   const vl=cur=>{const v=sec('All versions');v.insertAdjacentHTML('beforeend','<div style="color:var(--mut);margin-bottom:4px">Everything that changed, newest first.</div>'+(window.LUCID_LOG||[]).map(([n,t])=>'<div style="margin:10px 0"><b style="margin:0">v'+esc(n)+(cur&&String(cur)==n?' <span style="font-weight:600;color:var(--acc)">(installed)</span>':'')+'</b><ul style="margin:4px 0 0;padding-left:20px">'+t.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>').join(''))};
+   if(!(window.api&&api.checkUpdate)){s.insertAdjacentHTML('beforeend','<div>Update checks only work in the desktop app (the exe).</div>');vl();return}
    const r0=await api.checkUpdate();
    s.insertAdjacentHTML('beforeend','<div style="color:var(--mut);margin-bottom:8px">You are running v'+esc(r0.cur||'?')+'</div>');
    const r=document.createElement('div');r.className='row';s.append(r);const inp=document.createElement('input');inp.placeholder='yourname/lucid-studio';inp.value=r0.repo||'';inp.style.cssText='flex:1;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)';r.append(inp);
@@ -214,7 +215,7 @@ html body #gear:hover{background:var(--acs,#e8f1fb)!important;border-color:var(-
     if(!x.tag){out.textContent='No release found yet. Upload to GitHub and wait for the build to finish.';return}
     out.textContent=(x.tag==x.cur?'You have the newest version (v'+x.cur+').':'Newest release: v'+x.tag+' (you have v'+x.cur+').');try{window.checkUpdates&&checkUpdates(false)}catch(e){}};
    const bs=document.createElement('button');bs.textContent='Save and check now';bs.className='on';bs.onclick=chk;r.append(bs);
-   if(r0.repo)chk();};
+   if(r0.repo)chk();vl(r0.cur)};
   btn.onclick=render;if(tab==='updates')render()};
 
  apply();try{decorate()}catch(e){}

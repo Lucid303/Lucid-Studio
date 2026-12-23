@@ -1,4 +1,4 @@
-LUCID STUDIO v1.23.0
+LUCID STUDIO v1.24.0
 
 GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
 1. Make a new GitHub repository (private is fine).
@@ -7,8 +7,19 @@ GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
    if it is missing, click Add file > Create new file, type  .github/workflows/build.yml
    as the name, and paste in the text of build-workflow-copy.yml.
 4. Open the Actions tab. The build starts by itself (or click Build Lucid Studio > Run workflow).
-5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.23.0.exe).
+5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.24.0.exe).
 Every time you upload a new version, GitHub rebuilds it.
+
+WHAT'S NEW IN 1.24.0
+- Stairs button next to Window; the + button, Help, Roof and the Group / Save piece / Colors buttons are gone from the 2D planner
+- Import button (image, Space Planner, DXF) and Export button (CAD .dxf, SVG, PNG, JPEG, WebP) in the 2D planner
+- Furniture opens a picture gallery; your saved pieces live there too. 3D: Toolbox (the same gallery, with pictures) and Save piece
+- 3D: Wall, Door and Window tools that draw like the 2D planner (doors show brown, windows white and see-through); toolbar starts Select, Move, Scale, Rotate, World; copy / cut / paste buttons removed
+- 3D export: GLB (opens in Blender), OBJ, STL, PLY, DXF, PNG, JPEG, WebP
+- Ctrl-click multi-selects and deselects in boards and the 2D planner
+- Hidden floors can no longer be selected; vertical wall and floor moves survive 2D to 3D and back
+- Right-drag in the 3D view no longer traps the mouse; no stray blue dot when you hold the mouse on a board
+- Settings > Updates lists all versions; Start menu shortcut and taskbar identity fixed (unpin and re-pin the taskbar once)
 
 WHAT'S NEW IN 1.23.0
 - Floor plan: new Floors panel (like layers in Ibis Paint): show/hide, rename, fade, re-order, duplicate and delete floors. Every visible floor is drawn, so a see-through upper floor shows the one below

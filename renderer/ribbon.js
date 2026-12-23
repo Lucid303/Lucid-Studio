@@ -1,7 +1,7 @@
 /* Lucid Studio v1.19.0 - floor plan toolbar with icons (same look as the 3D build toolbar). */
 (function(){
  if(typeof LI!='function')return;
- const MAP={'+':['plus','Add','Add something'],Select:['select','Select','Select and move things'],Floors:['levels','Floors','Show, hide, rename and fade floors'],Wall:['wall','Wall','Draw walls'],Door:['door','Door','Place a door on a wall'],Window:['window','Window','Place a window on a wall'],
+ const MAP={'+':['plus','Add','Add something'],Select:['select','Select','Select and move things'],Floors:['levels','Floors','Show, hide, rename and fade floors'],Stairs:['stairs','Stairs','Place a staircase'],Import:['import','Import','Import a picture, a Space Planner file or a DXF drawing'],Export:['export','Export','Export this plan as CAD, vector or picture'],Wall:['wall','Wall','Draw walls'],Door:['door','Door','Place a door on a wall'],Window:['window','Window','Place a window on a wall'],
   Label:['label','Label','Add a text label'],Erase:['erase','Erase','Erase walls, doors and furniture'],'Rotate (R)':['rotate','Rotate','Rotate the selected furniture (R)'],Group:['group','Group','Group the selected furniture'],Ungroup:['ungroup','Ungroup','Ungroup'],
   'Save as my furniture':['star','Save piece','Save the selected furniture to your own list'],'Remove saved...':['del','Saved...','Remove a saved piece'],'Colors...':['color','Colors','Change furniture colors'],Undo:['undo','Undo','Undo (Ctrl+Z)'],'Import image':['image','Blueprint','Import a picture to trace or copy another blueprint'],
   'Edit blueprint image':['image','Edit image','Paint on the blueprint picture']};

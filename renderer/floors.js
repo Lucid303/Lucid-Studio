@@ -22,10 +22,10 @@
  #flp .r2{display:flex;align-items:center;gap:6px;margin-top:6px;padding-left:34px}#flp .r2 input[type=range]{flex:1;padding:0;min-width:0}#flp .r2 b{width:38px;text-align:right;font-size:12px;font-weight:600}
  #flp .ft{padding:8px 12px;border-top:1px solid var(--line,#ddd);font-size:11px;opacity:.7}`;
  document.head.append(st);
- const P=()=>B();
+ const P=()=>B(),p0=P;
  const lv=()=>{lvInit();lvSync();return P().lv};
  const refresh=(sv)=>{draw();if(sv)save();render()};
- function setCur(i){const p=P();lvSync();p.cl=i;const l=p.lv[i];if(l&&l.hide)delete l.hide;hist=[];lvInit();save();draw();render();try{tools()}catch(e){}}
+ function setCur(i){const p=P();lvSync();const l=p.lv[i];if(!l||l.hide)return;p.cl=i;hist=[];lvInit();save();draw();render();try{tools()}catch(e){}}
  function move(i,d){const p=P();lvSync();const j=i+d;if(j<0||j>=p.lv.length)return;const cur=p.lv[p.cl];[p.lv[i],p.lv[j]]=[p.lv[j],p.lv[i]];p.cl=p.lv.indexOf(cur);hist=[];lvInit();refresh(1)}
  async function del(i){const p=P();lvSync();if(p.lv.length<2)return;const l=p.lv[i];if(!(await askYes('Delete "'+(l.n||'this floor')+'" and everything drawn on it?')))return;
   p.lv.splice(i,1);if(i<p.cl)p.cl--;p.cl=Math.min(p.cl,p.lv.length-1);hist=[];lvInit();save();draw();render();try{tools()}catch(e){}}
@@ -39,7 +39,10 @@
   const L=lv(),list=pn.querySelector('.fl');list.innerHTML='';
   for(let i=L.length-1;i>=0;i--){const l=L[i],cur=i==P().cl,row=document.createElement('div');row.className='fr'+(cur?' cur':'')+(l.hide?' off':'');
    const r1=document.createElement('div');r1.className='r1';
-   const eye=document.createElement('button');eye.innerHTML=l.hide?ico.eyex:ico.eye;eye.title=l.hide?'Show this floor':'Hide this floor';eye.onclick=e=>{e.stopPropagation();if(l.hide)delete l.hide;else l.hide=true;refresh(1)};
+   const eye=document.createElement('button');eye.innerHTML=l.hide?ico.eyex:ico.eye;eye.title=l.hide?'Show this floor':'Hide this floor';eye.disabled=!l.hide&&L.filter(q=>!q.hide).length<2;eye.onclick=e=>{e.stopPropagation();if(l.hide){delete l.hide;refresh(1);return}
+    /* a hidden floor can't be the one you are drawing on: hand the selection to the nearest visible floor */
+    if(cur){let best=-1;L.forEach((q,k)=>{if(k!=i&&!q.hide&&(best<0||Math.abs(k-i)<Math.abs(best-i)))best=k});if(best<0)return;lvSync();p0().cl=best;hist=[];lvInit();try{tools()}catch(x){}}
+    l.hide=true;refresh(1)};
    const nm=document.createElement('div');nm.className='nm';nm.textContent=l.n||'Floor '+(i+1);nm.title='Double-click to rename';nm.ondblclick=e=>{e.stopPropagation();rename(i,nm)};
    const pen=document.createElement('button');pen.innerHTML=ico.pen;pen.title='Rename';pen.onclick=e=>{e.stopPropagation();rename(i,nm)};
    const bu=document.createElement('button');bu.innerHTML=ico.up;bu.title='Move up (higher floor)';bu.disabled=i==L.length-1;bu.onclick=e=>{e.stopPropagation();move(i,1)};
@@ -50,7 +53,7 @@
    const pc=document.createElement('b');pc.textContent=rg.value+'%';rg.oninput=()=>{l.op=rg.value/100;pc.textContent=rg.value+'%';draw()};rg.onchange=()=>save();rg.onclick=e=>e.stopPropagation();rg.onpointerdown=e=>e.stopPropagation();
    const cp=document.createElement('button');cp.innerHTML=ico.dup;cp.title='Duplicate this floor';cp.onclick=e=>{e.stopPropagation();dup(i)};
    const dl=document.createElement('button');dl.innerHTML=ico.del;dl.title='Delete this floor';dl.disabled=L.length<2;dl.onclick=e=>{e.stopPropagation();del(i)};
-   r2.append(rg,pc,cp,dl);row.append(r2);row.onclick=()=>{if(!cur)setCur(i)};list.append(row)}}
+   r2.append(rg,pc,cp,dl);row.append(r2);row.onclick=()=>{if(!cur&&!l.hide)setCur(i)};if(l.hide)row.title='Hidden floors can not be selected. Show it first.';list.append(row)}}
  function open(){let pn=$('#flp');if(pn){pn.remove();return}
   if(!P()||P().type!='plan')return;
   pn=document.createElement('div');pn.id='flp';

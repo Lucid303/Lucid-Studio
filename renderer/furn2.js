@@ -43,7 +43,7 @@
   S.myFurn=my().filter(x=>x.name!=name).concat([e]);syncFU();save();stat('Saved "'+name+'" in the Furniture list (starred)')}
  async function dropMine(){if(!my().length)return alert('You have not saved any furniture yet.');const n=((await askText('Type the name of the saved piece to remove:\n'+my().map(x=>x.name).join(', ')))||'').trim();if(!n)return;S.myFurn=my().filter(x=>x.name!=n);syncFU();save()}
  const _fs=window.furnSel;
- window.furnSel=function(){syncFU();_fs();const t=$('#tools');[['Group',group],['Ungroup',ungroup],['Save as my furniture',saveMine],['Remove saved...',dropMine]].forEach(([n,f])=>{const b=document.createElement('button');b.textContent=n;b.onclick=f;t.append(b)})};
+ window.furnSel=function(){syncFU();_fs()};
  syncFU();document.addEventListener('DOMContentLoaded',syncFU);
  window.addEventListener('load',()=>{syncFU()});
 })();

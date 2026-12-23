@@ -14,7 +14,7 @@
   sec('This floor\u2019s slab (floors above the ground)',d=>{const l=(b.lv||[b])[b.cl||0];swatches(l.fc,c=>{if(b.lv){if(c)l.fc=c;else delete l.fc}save();draw()},d)});
   sec('Ground',d=>swatches(b.gcol,c=>{if(c)b.gcol=c;else delete b.gcol;save();draw()},d));
   ek('button',{textContent:'Close',onclick:M.close},M.foot)}
- const _fs=window.furnSel;window.furnSel=function(){_fs();const t=$('#tools'),b=document.createElement('button');b.textContent='Colors...';b.onclick=matDialog;t.append(b)};
+ 
  /* ---------- inspector extras: color and linked inspiration ---------- */
  const itemOf=l=>{if(!l)return null;const bd=S.boards.find(x=>x.id==l.b);return bd?{bd,it:(bd.items||[]).find(i=>i.id==l.i)}:null};
  function pickCard(cb){const M=modal('Link inspiration','620px');const inp=ek('input',{placeholder:'Filter by text (optional)',type:'search'},M.body);inp.style.cssText='width:100%;padding:8px';const g=ek('div',{},M.body);g.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;max-height:55vh;overflow:auto;margin-top:8px';
