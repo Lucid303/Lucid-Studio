@@ -4,6 +4,7 @@
    same spot (just under the top bar, mirrored), and Settings > Appearance chooses how they minimize
    (icons, or just a small arrow) and whether they auto-hide like the Windows taskbar. */
 (function(){
+ if(/[?&]pane=/.test(location.search))return;
  const $=s=>document.querySelector(s),LS='lucid-layout';
  let P={l:'open',r:'open',lvl:'icons',ahL:false,ahR:false,f:'all'};
  try{Object.assign(P,JSON.parse(localStorage.getItem(LS)||'{}'))}catch(e){}
