@@ -4,13 +4,13 @@
    and a handle in the middle of a segment; a small toolbar floats above the selected connector. */
 (function(){
  const NS='http://www.w3.org/2000/svg',GAP=22;
- const V=[[0,-1],[1,0],[0,1],[-1,0]];            /* side 0 top, 1 right, 2 bottom, 3 left */
+ const V=[[0,-1],[1,0],[0,1],[-1,0],[-1,0],[1,0],[1,0],[-1,0]];  /* nodes: 0 top, 1 right, 2 bottom, 3 left, 4 top-left, 5 top-right, 6 bottom-right, 7 bottom-left */
  const heads=['none','arrow','open','dot','diamond'],HN={none:'No arrowhead',arrow:'Arrow',open:'Open arrow',dot:'Dot',diamond:'Diamond'};
  const dashes=['','dash','dot'],DN={'':'Solid','dash':'Dashed','dot':'Dotted'};
  const types=['elbow','','curve'],TN={'elbow':'Elbow','':'Straight','curve':'Curved'};
  const cardOf=id=>B().items.find(x=>x.id==id);
  const mid=c=>[c.x+c.w/2,c.y+c.h/2];
- const sidePt=(c,s)=>s==0?[c.x+c.w/2,c.y]:s==1?[c.x+c.w,c.y+c.h/2]:s==2?[c.x+c.w/2,c.y+c.h]:[c.x,c.y+c.h/2];
+ const sidePt=(c,s)=>s==0?[c.x+c.w/2,c.y]:s==1?[c.x+c.w,c.y+c.h/2]:s==2?[c.x+c.w/2,c.y+c.h]:s==3?[c.x,c.y+c.h/2]:s==4?[c.x,c.y]:s==5?[c.x+c.w,c.y]:s==6?[c.x+c.w,c.y+c.h]:[c.x,c.y+c.h];
  const autoSide=(c,o)=>{const m=mid(c),dx=o[0]-m[0],dy=o[1]-m[1];return Math.abs(dx)*c.h>Math.abs(dy)*c.w?(dx>0?1:3):(dy>0?2:0)};
  const num=v=>typeof v=='number'&&isFinite(v);
  /* end points of a connector; a card that was deleted leaves the end where it was */
@@ -103,13 +103,8 @@
     h+=`<g data-sel="1"></g>`;window.__connSel={l,i,e,s}}});
   /* connection points on every card while an end is being dragged */
   const dr=window.__connDrag;
-  if(dr)b.items.forEach(c=>{if(c.t=='col'&&false)return;[0,1,2,3].forEach(sd=>{const q=sidePt(c,sd),on=dr.tg&&dr.tg.id==c.id&&dr.tg.side==sd,r=(on?6:4)*kk;
+  if(dr)b.items.forEach(c=>{if(c.t=='col'&&false)return;[0,1,2,3,4,5,6,7].forEach(sd=>{const q=sidePt(c,sd),on=dr.tg&&dr.tg.id==c.id&&dr.tg.side==sd,r=(on?6:4)*kk;
    oh+=`<g style="pointer-events:none"><circle cx="${q[0]}" cy="${q[1]}" r="${r+2*kk}" fill="${on?'#1f4fd8':'#fff'}" fill-opacity="${on?1:.85}" stroke="#1f4fd8" stroke-width="${1.5*kk}"/><path d="M${q[0]-r*.6},${q[1]-r*.6}L${q[0]+r*.6},${q[1]+r*.6}M${q[0]+r*.6},${q[1]-r*.6}L${q[0]-r*.6},${q[1]+r*.6}" stroke="${on?'#fff':'#1f4fd8'}" stroke-width="${1.4*kk}"/></g>`})});
-  /* arrows around the selected card: click one to start a connector from that side */
-  else if(sel&&sel.id&&lineSel<0&&b.items.includes(sel)&&!document.querySelector('.it.editing')){
-   const c=sel,g=22*kk;[0,1,2,3].forEach(sd=>{const q=sidePt(c,sd),v=V[sd],cx=q[0]+v[0]*g,cy=q[1]+v[1]*g,s=7*kk,px=-v[1],py=v[0];
-    oh+=`<path data-chev="${sd}" d="M${cx-v[0]*s*.6+px*s},${cy-v[1]*s*.6+py*s}L${cx+v[0]*s*.8},${cy+v[1]*s*.8}L${cx-v[0]*s*.6-px*s},${cy-v[1]*s*.6-py*s}" fill="none" stroke="#1f4fd8" stroke-width="${3*kk}" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:stroke;cursor:pointer"/>`;
-    oh+=`<circle data-chev="${sd}" cx="${cx}" cy="${cy}" r="${13*kk}" fill="transparent" style="pointer-events:all;cursor:pointer"/>`})}
   o.sv.innerHTML=h;o.ov.innerHTML=oh;
   if(lineSel>=0&&L[lineSel]&&!window.__connDrag)tb(window.__connSel);else tb(null)}
 
@@ -118,7 +113,7 @@
   let best=null,bd=1e9;const R=28;
   B().items.forEach(c=>{if((end=='a'?l.b:l.a)==c.id&&false)return;
    const inside=pt[0]>=c.x-R&&pt[0]<=c.x+c.w+R&&pt[1]>=c.y-R&&pt[1]<=c.y+c.h+R;if(!inside)return;
-   [0,1,2,3].forEach(sd=>{const q=sidePt(c,sd),d=Math.hypot(q[0]-pt[0],q[1]-pt[1]);if(d<bd&&(d<R*1.6||(pt[0]>=c.x&&pt[0]<=c.x+c.w&&pt[1]>=c.y&&pt[1]<=c.y+c.h))){bd=d;best={id:c.id,side:sd}}})});
+   [0,1,2,3,4,5,6,7].forEach(sd=>{const q=sidePt(c,sd),d=Math.hypot(q[0]-pt[0],q[1]-pt[1]);if(d<bd&&(d<R*1.6||(pt[0]>=c.x&&pt[0]<=c.x+c.w&&pt[1]>=c.y&&pt[1]<=c.y+c.h))){bd=d;best={id:c.id,side:sd}}})});
   return best}
  function dragEnd(i,end,ev){
   const l=B().lines[i];if(!l)return;window.__connDrag={i,end,tg:null};
@@ -143,8 +138,7 @@
   addEventListener('pointermove',mv,true);addEventListener('pointerup',up,true)}
  function onOv(e){const t=e.target;if(e.button!=0||!t.dataset)return;
   if(t.dataset.ep){e.preventDefault();e.stopPropagation();dragEnd(lineSel,t.dataset.ep,e)}
-  else if(t.dataset.mid){e.preventDefault();e.stopPropagation();dragMid(lineSel,e)}
-  else if(t.dataset.chev!=null){e.preventDefault();e.stopPropagation();spawnFrom(sel,+t.dataset.chev,e)}}
+  else if(t.dataset.mid){e.preventDefault();e.stopPropagation();dragMid(lineSel,e)}}
 
  /* ---------- creating connectors ---------- */
  function add(l){const b=B();b.lines=b.lines||[];b.lines.push(l);lineSel=b.lines.length-1;try{if(typeof clearSel=='function'){const s=lineSel;clearSel();lineSel=s}}catch(e){}save();draw();return lineSel}
@@ -154,7 +148,6 @@
    return add({...base,a:card.id,pa:sd,b:null,bx:p[0]+v[0]*160,by:p[1]+v[1]*160})}
   const o=(typeof placeAtView=='function'?placeAtView():{x:160,y:160});
   return add({...base,a:null,b:null,ax:o.x+40,ay:o.y+40,bx:o.x+260,by:o.y+40})};
- function spawnFrom(card,sd,ev){if(!card)return;const i=window.newConnector(card,sd);dragEnd(i,'b',ev)}
  window.startLine=function(from){window.newConnector(from||null)};
 
  /* ---------- the floating toolbar ---------- */

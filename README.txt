@@ -1,4 +1,4 @@
-LUCID STUDIO v1.21.0
+LUCID STUDIO v1.22.0
 
 GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
 1. Make a new GitHub repository (private is fine).
@@ -7,8 +7,20 @@ GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
    if it is missing, click Add file > Create new file, type  .github/workflows/build.yml
    as the name, and paste in the text of build-workflow-copy.yml.
 4. Open the Actions tab. The build starts by itself (or click Build Lucid Studio > Run workflow).
-5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.21.0.exe).
+5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.22.0.exe).
 Every time you upload a new version, GitHub rebuilds it.
+
+WHAT'S NEW IN 1.22.0
+- 3D build: Scale tool works like Roblox Studio (drag one face and only that side grows; hold Ctrl for both sides)
+- 3D build: holding right mouse, Ctrl flies faster, Shift goes down, Space goes up
+- 3D build: bigger, clearer open/close arrows in the Explorer
+- 3D build and floor plans: Export as CAD file (.dxf)
+- Floor plans: Rename floor button
+- Connectors: 8 attach points per card (every side and every corner); the arrows beside a selected card are gone (use the right-click and + menus)
+- Split button removed from the top bar (still in the right-click menu of a board)
+- Search bars centred on the screen
+- Right-click Duplicate now behaves like Ctrl+D
+- Settings > Controls: every shortcut can be changed, with a search box (key:d, "Copy")
 
 WHAT'S NEW IN 1.21.0
 - Ctrl+V pastes cards where they were copied from; Ctrl+Shift+V pastes at the mouse. Ctrl+D duplicates in place; Ctrl+Shift+D duplicates at the mouse.

@@ -39,7 +39,7 @@
 (function(){
  const _os=window.openSettings;
  window.openSettings=function(){const r=_os.apply(this,arguments);const bar=document.querySelector('.modal .stabs');if(bar){const box=bar.parentNode;box.style.height='min(640px,88vh)';box.style.width='min(720px,94vw)';bar.style.flex='none';bar.style.flexWrap='nowrap';const b=box.querySelector('.mbody');if(b)b.style.flex='1';
-  const order=['appearance','backup','acc','updates','ver'];[...bar.children].sort((a,b)=>order.indexOf(a.dataset.k)-order.indexOf(b.dataset.k)).forEach(x=>bar.append(x))}
+  const order=['appearance','ctrls','backup','acc','updates','ver'];[...bar.children].sort((a,b)=>order.indexOf(a.dataset.k)-order.indexOf(b.dataset.k)).forEach(x=>bar.append(x))}
   return r};
 })();
 
@@ -49,4 +49,14 @@
  const editable=t=>t&&t.closest&&t.closest('.it')&&(t.tagName=='TEXTAREA'||(t.tagName=='INPUT'&&/^(text|search|)$/.test(t.type))||t.isContentEditable);
  addEventListener('contextmenu',e=>{if(window.__ctxPass||!editable(e.target))return;e.stopImmediatePropagation()},true);
  api.onCtxNormal(p=>{const el=document.elementFromPoint(p.x,p.y);if(!el)return;window.__ctxPass=true;try{el.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:p.x,clientY:p.y,button:2}))}finally{window.__ctxPass=false}});
+})();
+
+/* ---- search bars sit on the center line of the screen, whatever the side panels are doing ---- */
+(function(){
+ const st=document.createElement('style');
+ st.textContent='html:not(.pane) body[data-bt=board] #srch,html:not(.pane) body[data-bt=world] #srch{position:fixed!important;left:50%!important;top:56px!important;transform:translateX(-50%)!important;margin:0!important;width:min(340px,26vw)!important;text-align:center!important;z-index:6}#gsrch,#srch{text-align:center!important}#srch::placeholder{text-align:center}';
+ document.head.append(st);
+ const mark=()=>{try{document.body.dataset.bt=B().type}catch(e){}};
+ const _sh=window.show;window.show=function(){const r=_sh.apply(this,arguments);mark();return r};
+ mark();
 })();

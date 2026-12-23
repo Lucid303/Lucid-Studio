@@ -92,7 +92,7 @@
  const hd=$('header'),gear=$('#gear');
  const sb=document.createElement('button');sb.id='splitb';sb.title='Split view';
  sb.innerHTML='<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M12 4v16M12 12h9"/></svg><span>Split</span>';
- (gear&&gear.parentNode?gear.before(sb):hd.append(sb));
+ sb.style.display='none';sb.hidden=true;(gear&&gear.parentNode?gear.before(sb):hd.append(sb));
 
  const panes=[]; /* {el,key,fr,sel,bid} for each slot, by slot index */
  const bname=id=>{const b=S.boards.find(x=>x.id==id);return b?b.name||'Untitled':''};
@@ -252,6 +252,7 @@
    ks.forEach(k=>{const l=LAY[k],g=grid(k),b=document.createElement('div');b.className='tile pl';b.title=l.t;b.style.cssText='width:70px;height:52px;padding:4px';
     const mn=document.createElement('div');mn.className='mini';mn.style.gridTemplateColumns='repeat('+g[0].length+',1fr)';mn.style.gridTemplateRows='repeat('+g.length+',1fr)';mn.style.gridTemplateAreas=g.map(r=>'"'+r.join(' ')+'"').join(' ');
     for(let i=0;i<l.n;i++){const c=document.createElement('i');c.style.gridArea='abcd'[i];c.style.cursor='pointer';c.dataset.slot=i;c.title=l.t+': spot '+(i+1);c.onclick=ev=>{ev.stopPropagation();place(id,k,i);p.remove()};mn.append(c)}b.append(mn);tl.append(b)})});
+  if(SP.on){const o=document.createElement('button');o.className='off';o.textContent='Turn off split view';o.onclick=()=>{off();p.remove()};p.append(o)}
   document.body.append(p);p.style.top=Math.max(8,Math.min(innerHeight-p.offsetHeight-8,y))+'px';p.style.left=Math.max(8,Math.min(innerWidth-340,x))+'px';
   setTimeout(()=>{const away=e=>{if(!p.contains(e.target)){p.remove();document.removeEventListener('pointerdown',away,true)}};document.addEventListener('pointerdown',away,true)},0)}
  window.splitView={on,off,state:()=>SP,assign,place,placePop};
