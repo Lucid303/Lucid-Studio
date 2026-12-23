@@ -6,10 +6,16 @@ const cfg=()=>{try{return JSON.parse(fs.readFileSync(cfgP()))}catch(e){return{}}
 const setCfg=o=>fs.writeFileSync(cfgP(),JSON.stringify(Object.assign(cfg(),o)));
 /* one stable Windows identity, so the taskbar pin, the Start menu entry and the running window are the same app after every update */
 try{app.setAppUserModelId('local.lucidstudio')}catch(e){}
-function startMenuShortcut(){try{const self=process.env.PORTABLE_EXECUTABLE_FILE;if(process.platform!=='win32'||!self)return;
+/* The exe is renamed on every version, so the icon is copied out to a plain .ico file (new name per version, which also gets round Windows' icon cache) and used for the window, the Start menu entry and the taskbar pin */
+function icoPath(){try{const d=path.join(app.getPath('userData'),'icons');fs.mkdirSync(d,{recursive:true});const f=path.join(d,'lucid-'+app.getVersion()+'.ico');if(!fs.existsSync(f))fs.writeFileSync(f,fs.readFileSync(path.join(__dirname,'build','icon.ico')));fs.readdirSync(d).forEach(x=>{if(x!=path.basename(f))try{fs.unlinkSync(path.join(d,x))}catch(e){}});return f}catch(e){return null}}
+function startMenuShortcut(){try{const self=process.env.PORTABLE_EXECUTABLE_FILE;if(process.platform!=='win32'||!self)return;const ico=icoPath()||self;
+ const opt={target:self,cwd:path.dirname(self),icon:ico,iconIndex:0,description:'Lucid Studio',appUserModelId:'local.lucidstudio'};
  const dir=path.join(app.getPath('appData'),'Microsoft','Windows','Start Menu','Programs');fs.mkdirSync(dir,{recursive:true});
- shell.writeShortcutLink(path.join(dir,'Lucid Studio.lnk'),'create',{target:self,cwd:path.dirname(self),icon:self,iconIndex:0,description:'Lucid Studio',appUserModelId:'local.lucidstudio'})}catch(e){}}
-app.whenReady().then(()=>{startMenuShortcut();win=new BrowserWindow({width:1400,height:900,minWidth:900,minHeight:560,title:'Lucid Studio',frame:false,icon:path.join(__dirname,'build','icon.png'),autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.js'),nodeIntegrationInSubFrames:true}});try{const self=process.env.PORTABLE_EXECUTABLE_FILE;if(process.platform==='win32'&&self)win.setAppDetails({appId:'local.lucidstudio',appIconPath:self,appIconIndex:0,relaunchCommand:'"'+self+'"',relaunchDisplayName:'Lucid Studio'})}catch(e){}
+ shell.writeShortcutLink(path.join(dir,'Lucid Studio.lnk'),'create',opt);
+ /* fix a taskbar pin made by an older version: point it at this exe and this icon */
+ const pins=path.join(app.getPath('appData'),'Microsoft','Internet Explorer','Quick Launch','User Pinned','TaskBar');
+ if(fs.existsSync(pins))fs.readdirSync(pins).filter(x=>/\.lnk$/i.test(x)).forEach(x=>{const f=path.join(pins,x);try{const o=shell.readShortcutLink(f);if(o.appUserModelId==='local.lucidstudio'||/Lucid[- ]Studio/i.test(o.target||'')||/Lucid[- ]Studio/i.test(x))shell.writeShortcutLink(f,'replace',Object.assign({},opt))}catch(e){}})}catch(e){}}
+app.whenReady().then(()=>{startMenuShortcut();win=new BrowserWindow({width:1400,height:900,minWidth:900,minHeight:560,title:'Lucid Studio',frame:false,icon:(process.platform==='win32'&&icoPath())||path.join(__dirname,'build','icon.png'),autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.js'),nodeIntegrationInSubFrames:true}});try{const self=process.env.PORTABLE_EXECUTABLE_FILE;if(process.platform==='win32'&&self)win.setAppDetails({appId:'local.lucidstudio',appIconPath:icoPath()||self,appIconIndex:0,relaunchCommand:'"'+self+'"',relaunchDisplayName:'Lucid Studio'})}catch(e){}
  try{session.defaultSession.setSpellCheckerLanguages(['en-US'])}catch(e){}
  /* right-clicking a misspelled word shows spelling suggestions; any other right-click goes back to the app's own menu */
  win.webContents.on('context-menu',(ev,p)=>{if(p.misspelledWord){const items=(p.dictionarySuggestions||[]).slice(0,6).map(s=>({label:s,click:()=>win.webContents.replaceMisspelling(s)}));

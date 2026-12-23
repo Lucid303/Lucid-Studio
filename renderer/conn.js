@@ -185,7 +185,7 @@
  #lntb button{width:30px;height:30px;padding:0;display:flex;align-items:center;justify-content:center;border:0;background:transparent;border-radius:7px;color:inherit}#lntb button:hover{background:rgba(127,127,127,.18)}
  #lntb input[type=color]{width:26px;height:26px;padding:0;border:1px solid var(--line);border-radius:6px;background:none;margin:0 3px;cursor:pointer}`;document.head.append(css);
 
- const _sv=window.save;window.save=function(){const r=_sv.apply(this,arguments);setTimeout(()=>{try{draw()}catch(e){}},0);return r};
+ const _sv=window.save;let drawQ=0;window.save=function(){const r=_sv.apply(this,arguments);if(!drawQ)drawQ=requestAnimationFrame(()=>{drawQ=0;try{draw()}catch(e){}});return r};
  window.drawLines=draw;
  window.lineClick=()=>{};
  /* keyboard: Delete removes the selected connector; clicking empty board space deselects */

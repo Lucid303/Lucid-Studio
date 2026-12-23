@@ -37,5 +37,5 @@
  /* buttons */
  const mk=()=>{addBtn();if(document.getElementById('more'))return;const f=[...document.querySelectorAll('button')].find(b=>b.textContent=='Fit');if(!f)return;const b=document.createElement('button');b.id='more';b.textContent='More \u25BE';b.onclick=()=>{const r=b.getBoundingClientRect();showMenu(r.left,r.bottom+2,(window.moreItems||[]).map(x=>x))};f.after(b)};
  window.moreItems=[];
- setInterval(mk,1000);mk();
+ setInterval(mk,2500);mk();
 })();

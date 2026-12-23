@@ -167,6 +167,7 @@
  /* ---------------- export everything ---------------- */
  const ver=()=>{try{return (window.LUCID_LOG||[])[0][0]}catch(e){return''}};
  async function gather(secrets){
+  try{flushSave()}catch(e){}
   const ls={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);ls[k]=localStorage.getItem(k)}
   if(!secrets)delete ls['lucid-google'];
   let cfg=null;try{if(window.api&&api.cfgExport)cfg=await api.cfgExport(!!secrets)}catch(e){}
@@ -183,6 +184,6 @@
   ek('button',{textContent:'Cancel',onclick:()=>M.close()},row)};
  window.importEverything=function(){const f=document.createElement('input');f.type='file';f.accept='.json';f.onchange=async()=>{try{const o=JSON.parse(await f.files[0].text());if(o.app!='Lucid Studio'||!o.localStorage)throw 0;
   if(!(await askYes('This replaces everything in Lucid Studio with the file ('+((o.studio&&o.studio.boards)||[]).length+' boards, exported '+String(o.exported).slice(0,10)+'). Your current work is overwritten. Continue?','Import everything')))return;
-  window.save=()=>{};Object.keys(o.localStorage).forEach(k=>{try{localStorage.setItem(k,o.localStorage[k])}catch(e){}});
+  window.save=()=>{};try{saveDirty=0;clearTimeout(saveTm)}catch(e){}Object.keys(o.localStorage).forEach(k=>{try{localStorage.setItem(k,o.localStorage[k])}catch(e){}});
   if(o.config&&window.api&&api.cfgImport)await api.cfgImport(o.config);location.reload()}catch(e){alert('That is not a Lucid Studio "everything" file.')}};f.click()};
 })();

@@ -75,9 +75,10 @@
    Object.keys(SC).forEach(sc=>{const rows=A.filter(a=>a.scope==sc&&matches(a,q.value));if(!rows.length)return;
     const h=document.createElement('div');h.textContent=SC[sc];h.style.cssText='font-weight:700;margin:14px 0 6px';list.append(h);
     rows.forEach(a=>{n++;const r=document.createElement('div');r.style.cssText='display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line,#8883)';
-     const l=document.createElement('span');l.textContent=a.label;l.style.flex='1';r.append(l);if(/^delete/i.test(a.label))l.style.color='var(--danger,#e5533d)';
+     const lum=()=>{const m=getComputedStyle(document.body).backgroundColor.match(/\d+/g)||[255,255,255];return(.2126*m[0]+.7152*m[1]+.0722*m[2])/255};
+     const l=document.createElement('span');l.textContent=a.label;l.style.flex='1';r.append(l);if(/^delete/i.test(a.label))l.style.color=lum()<.5?'#fff':'';
      const cf=conflicts(a);if(cf.length){const w=document.createElement('span');w.textContent='also: '+cf.map(x=>x.label).slice(0,2).join(', ');w.style.cssText='color:#c0392b;font-size:11px';w.title='Two actions use the same key';r.append(w)}
-     const b=document.createElement('button');b.textContent=pretty(cur(a));b.style.cssText='min-width:110px;font-variant-numeric:tabular-nums'+(ov[a.id]?';font-weight:700':'');b.title='Click, then press the new key';if(/\b(delete|del|backspace)\b/i.test(pretty(cur(a)))||/^delete/i.test(a.label))b.style.color='var(--danger,#e5533d)';
+     const b=document.createElement('button');b.textContent=pretty(cur(a));b.style.cssText='min-width:110px;font-variant-numeric:tabular-nums'+(ov[a.id]?';font-weight:700':'');b.title='Click, then press the new key';if(/\b(delete|del|backspace)\b/i.test(pretty(cur(a)))||/^delete/i.test(a.label)){b.style.color='#fff';b.style.background='var(--danger,#e5533d)';b.style.borderColor='transparent'}
      b.onclick=()=>{b.textContent='Press a key...';let saw=false;
       const done=c=>{capture=null;if(c){if(c==a.def)delete ov[a.id];else ov[a.id]=c;save()}draw()};
       capture={on(e,type){e.preventDefault();e.stopImmediatePropagation();const raw=e.key,isMod=/^(Control|Shift|Alt|Meta)$/.test(raw);

@@ -18,7 +18,7 @@
  const _sm=window.showMenu;
  function tidy(root){if(!root)return;[root,...root.querySelectorAll('div')].forEach(m=>{const ch=[...m.children],isSep=c=>c.tagName=='HR'||/(^|\s)sep(\s|$)/.test(c.className);let prev=true;ch.forEach(c=>{if(isSep(c)){if(prev)c.remove();prev=true}else prev=false});const rest=[...m.children];while(rest.length&&isSep(rest[rest.length-1]))rest.pop().remove()})}
  window.showMenu=function(x,y,items,up){const r=_sm.call(this,x,y,clean(items),up);tidy(document.getElementById('menu'));return r};
- new MutationObserver(ms=>{ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType==1&&(n.id=='menu'||(n.classList&&n.classList.contains('sub'))||(n.closest&&n.closest('#menu'))))tidy(n.id=='menu'?n:n.closest('#menu')||n)}))}).observe(document.body,{childList:true,subtree:true});
+ new MutationObserver(ms=>{for(const x of ms)for(const n of x.addedNodes)if(n.nodeType==1&&n.id=='menu')tidy(n)}).observe(document.body,{childList:true});
 
  /* ---------- Library multi-select ---------- */
  const css=document.createElement('style');css.textContent=`

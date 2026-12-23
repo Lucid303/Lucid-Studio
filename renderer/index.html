@@ -46,7 +46,11 @@ const B=()=>S.boards[S.cur];
 let tm,sel=null,Z=1,pm='split',tool='wall',hist=[],dir=null,pend=null,lastStamp=0;
 const dpr=window.devicePixelRatio||1;
 function stat(m,bad){const e=$('#stat');e.textContent=m;e.className=bad?'bad':''}
-function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){stat('Browser storage full - drive backup still runs',1)}clearTimeout(tm);tm=setTimeout(backup,700);bsched()}
+/* save() used to write the whole studio to storage on every call (every drag step). It now marks the studio as changed and writes once things settle. */
+let saveTm=0,saveDirty=0;
+function flushSave(){clearTimeout(saveTm);saveTm=0;if(!saveDirty)return;saveDirty=0;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){stat('Browser storage full - drive backup still runs',1)}}
+function save(){S.t=Date.now();saveDirty=1;if(!saveTm)saveTm=setTimeout(flushSave,400);clearTimeout(tm);tm=setTimeout(backup,1500);bsched()}
+addEventListener('beforeunload',flushSave);addEventListener('pagehide',flushSave);addEventListener('blur',flushSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSave()});
 
 /* ---------- backup drive ---------- */
 const idb=(m,v)=>new Promise((res,rej)=>{const r=indexedDB.open('studio',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onerror=()=>rej(r.error);

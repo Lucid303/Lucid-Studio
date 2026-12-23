@@ -1,4 +1,4 @@
-LUCID STUDIO v1.26.0
+LUCID STUDIO v1.26.1
 
 GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
 1. Make a new GitHub repository (private is fine).
@@ -7,8 +7,15 @@ GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
    if it is missing, click Add file > Create new file, type  .github/workflows/build.yml
    as the name, and paste in the text of build-workflow-copy.yml.
 4. Open the Actions tab. The build starts by itself (or click Build Lucid Studio > Run workflow).
-5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.26.0.exe).
+5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.26.1.exe).
 Every time you upload a new version, GitHub rebuilds it.
+
+WHAT'S NEW IN 1.26.1
+- 3D right-drag: camera now turns while the mouse is locked (it was reading the button state, which is empty under mouse lock)
+- Taskbar and Start menu icon: the icon is copied to a plain .ico per version, used by the window, and an existing taskbar pin is rewritten to point at the new exe and icon
+- Controls: Delete keys are white (white text on a red key; the label turns white on dark profiles)
+- Speed: saving no longer rewrites the whole studio on every drag step; it writes once things settle (and when you switch away or close)
+- Speed: leaked 3D listeners fixed, 3D memory freed when leaving the tab, 3D draws at up to 1.5x pixel density, connector lines redraw once per frame, fewer background timers and observers
 
 WHAT'S NEW IN 1.26.0
 - Right-click menus no longer show doubled separator lines
