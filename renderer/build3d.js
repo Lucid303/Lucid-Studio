@@ -112,7 +112,7 @@
  function lighting(){const e=E.b.env,h=((e.sun%24)+24)%24,el=Math.sin((h-6)/12*Math.PI),az=(h-6)/12*Math.PI;const pos=new T.Vector3(Math.cos(az)*50,Math.max(el,.03)*60+3,30);E.sun.position.copy(pos);E.sun.intensity=Math.max(.04,el)*.85;E.sun.castShadow=!!e.shadows&&el>.02;
   const f=Math.max(0,Math.min(1,el*3+.15)),sky=new T.Color('#0b1020').lerp(new T.Color(e.sky),f);if(el>0&&el<.3)sky.lerp(new T.Color('#f2a35e'),(.3-el)/.3*.5);E.scene.background=sky;E.hemi.color.copy(sky).lerp(new T.Color('#ffffff'),.5);E.hemi.intensity=.18+.32*Math.max(0,el);
   E.ground.material.color.set(e.ground);E.ground.position.y=(e.gy||0)-.002;E.grid.position.y=(e.gy||0)+.001;E.ground.visible=!!e.ground_on;E.grid.visible=!!e.grid;E.renderer.shadowMap.enabled=true;E.dirty=true}
- function applySnap(){const s=E.b.env.snap||0,rs=E.b.env.rsnap!==undefined?(+E.b.env.rsnap||0):(s?(s>=1?45:s>=.5?15:5):0);E.tc.setTranslationSnap(s||null);E.tc.setRotationSnap(rs?T.MathUtils.degToRad(rs):null);E.tc.setScaleSnap(s?Math.max(.05,s/4):null);E.dirty=true}
+ function applySnap(){const s=E.b.env.snap||0,rs=E.b.env.rsnap!==undefined?(+E.b.env.rsnap||0):(s?(s>=1?45:s>=.5?15:5):0);E.tc.setTranslationSnap(s||null);E.tc.setRotationSnap(rs?T.MathUtils.degToRad(rs):null);E.tc.setScaleSnap(s?Math.max(.01,s):null);E.dirty=true}
  /* ---------- meshes ---------- */
  function makeMesh(p){const g0=partGeo(p),m=new T.Mesh(g0,material(p));m.userData.own=!Object.values(geoCache).includes(g0);m.userData.id=p.id;m.castShadow=!p.neg&&(MATS[p.mat]||{}).op==null;m.receiveShadow=true;m.rotation.order='YXZ';m.position.fromArray(p.pos);m.rotation.set(T.MathUtils.degToRad(p.rot[0]),T.MathUtils.degToRad(p.rot[1]),T.MathUtils.degToRad(p.rot[2]));m.scale.fromArray(p.size);m.visible=!p.hide;return m}
  function rebuildAll(){E.meshes.forEach(m=>{E.scene.remove(m);disposeMesh(m)});E.meshes.clear();E.b.parts.forEach(p=>{const m=makeMesh(p);E.scene.add(m);E.meshes.set(p.id,m)});E.dirty=true}
@@ -151,7 +151,7 @@
   const dir=new T.Vector3();dir.setComponent(ax,1);dir.applyQuaternion(m.quaternion).normalize();const org=m.position.clone(),face=dir.clone().multiplyScalar(sg);
   const along=r=>{const w0=r.origin.clone().sub(org),b=r.direction.dot(dir),d=r.direction.dot(w0),ee=dir.dot(w0),den=1-b*b;return den<1e-6?0:(ee-b*d)/den};
   return {ax,sg,id,p,m,dir,face,org,size0:p.size.slice(),t0:along(ray.ray),along,pre:snapshot(),sym:e.ctrlKey}}
- function doScaleDrag(d,ray){const t=d.along(ray.ray),delta=(t-d.t0)*d.sg;let ns=Math.max(.05,d.size0[d.ax]+delta);const sn=E.b.env.snap||0;if(sn){const q=Math.max(.05,sn/4);ns=Math.max(.05,Math.round(ns/q)*q)}
+ function doScaleDrag(d,ray){const t=d.along(ray.ray),delta=(t-d.t0)*d.sg;let ns=Math.max(.05,d.size0[d.ax]+delta);const sn=E.b.env.snap||0;if(sn){const q=Math.max(.01,sn);ns=Math.max(.05,d.size0[d.ax]+Math.round(delta/q)*q)}
   const grow=ns-d.size0[d.ax];d.m.scale.setComponent(d.ax,ns);if(d.sym){d.m.scale.setComponent(d.ax,d.size0[d.ax]+grow*2);d.m.position.copy(d.org)}else d.m.position.copy(d.org).addScaledVector(d.face,grow/2);
   readBack(false);updateScaleHandles();E.dirty=true;props()}
  const DRAW={wall:1,door:1,win:1,stairs:1};
