@@ -1,4 +1,4 @@
-LUCID STUDIO v1.25.0
+LUCID STUDIO v1.26.0
 
 GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
 1. Make a new GitHub repository (private is fine).
@@ -7,8 +7,18 @@ GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
    if it is missing, click Add file > Create new file, type  .github/workflows/build.yml
    as the name, and paste in the text of build-workflow-copy.yml.
 4. Open the Actions tab. The build starts by itself (or click Build Lucid Studio > Run workflow).
-5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.25.0.exe).
+5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.26.0.exe).
 Every time you upload a new version, GitHub rebuilds it.
+
+WHAT'S NEW IN 1.26.0
+- Right-click menus no longer show doubled separator lines
+- Library: Worlds filter removed
+- Library: Ctrl+right-click boards, plans, 3D builds and folders to multi-select; then right-click for one menu to move, recolor icons, duplicate, export or delete them all at once
+- Settings > Appearance: radios and checkboxes line up, Color profiles shown once
+- Settings > Controls: Delete keys show in red
+- Image, MP3 and MP4 editors removed (Painting card kept)
+- New Timeline row style (+ menu, between Row and Painting): selected cards are placed on a real timeline in order; drag left or right to reorder; right-click for Reverse / Take off
+- Board tools removed (auto-arrange, templates, old timeline with the When field, trim and blueprint editing)
 
 WHAT'S NEW IN 1.25.0
 - 2D planner: Select, Move, Scale, Rotate and World tools with step boxes (Move steps in metres, Rotate steps in degrees)

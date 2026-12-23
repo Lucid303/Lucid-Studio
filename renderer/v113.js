@@ -75,15 +75,13 @@ function openLayers(){const M=modal('Layers','320px');
 const _tools13=window.tools;
 window.tools=function(){_tools13();
  if(B().type=='board'){const R=document.querySelector('#tools .tbr');if(R){const tb=ek('button',{id:'trayBtn',textContent:'Unsorted',title:'Cards kept aside'},R);tb.onclick=openTray;updTrayBtn()}}
- if(B().type=='plan'&&typeof curUnder=='function'&&curUnder()){const t=document.getElementById('tools');if(t)ek('button',{textContent:'Edit blueprint image',title:'Paint on the blueprint picture'},t).onclick=()=>{const u=curUnder();openPaint(u.src,s=>{u.src=s;save();draw()})}}};
+};
 
 /* ---------- card menu additions ---------- */
 ctxExtras.push((it,items,T)=>{
  
  items.push({t:'Send to Unsorted',f:()=>{B().tray=B().tray||[];const gone=new Set(T);B().items=B().items.filter(i=>!gone.has(i));T.forEach(o=>{delete o.col;B().tray.push(o)});msel.clear();save();show()}});
  if(it.t=='shape')items.push({sep:1},{t:'Bold text',f:()=>{it.tb=!it.tb;rebuild(it);save()}},{t:'Italic text',f:()=>{it.ti=!it.ti;rebuild(it);save()}},{t:'Text size',sub:[12,14,18,24,32].map(n=>({t:n+' px',f:()=>{it.tsz=n;rebuild(it);save()}}))});
- if(it.t=='img')items.push({t:'Edit in paint editor',f:()=>openPaint(it.src,s=>setImgSrc(it,s))});
- if(it.t=='audio'||it.t=='video')items.push({t:'Trim (start and end)...',f:()=>trimDialog(it)},...(it.t=='audio'?[{t:'Export trimmed audio (WAV)',f:()=>exportWav(it)},{t:'Cut out a section...',f:()=>lucidCut(it)},{t:'Join with another audio card...',f:()=>lucidJoin(it)},...(it.srcBak?[{t:'Undo last cut',f:()=>{it.src=it.srcBak;delete it.srcBak;save();rebuild(it)}}]:[])]:[{t:'Export trimmed video (WebM)',f:()=>lucidExportVideo(it)}]));
 });
 const _mk13=window.mk;
 window.mk=function(it){const d=_mk13(it);
@@ -99,21 +97,6 @@ window.mk=function(it){const d=_mk13(it);
  return d};
 
 /* ---------- trim (non-destructive for playback) and WAV export for audio ---------- */
-function trimDialog(it){const M=modal('Trim','360px');
- const row=(l,v)=>{const r=ek('div',{className:'row'},M.body);ek('span',{textContent:l},r).style.width='90px';const i=ek('input',{type:'number',step:.1,min:0,value:v==null?'':v},r);i.style.width='120px';return i};
- const s=row('Start (seconds)',it.ts||0),e=row('End (seconds, empty = end)',it.te==null?'':it.te);
- ek('div',{textContent:'Trimming changes where the card plays from. Export a WAV for a cut copy of audio.'},M.body).style.cssText='font-size:12px;color:var(--mut,#5b6673);margin-top:8px';
- ek('button',{textContent:'Cancel',onclick:M.close},M.foot);
- ek('button',{textContent:'Save',className:'on',onclick:()=>{it.ts=Math.max(0,+s.value||0);it.te=e.value===''?null:Math.max(it.ts,+e.value);save();rebuild(it);M.close()}},M.foot)}
-async function exportWav(it){try{const buf=await (await fetch(it.src)).arrayBuffer();const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();const ab=await ac.decodeAudioData(buf);
- const sr=ab.sampleRate,ch=ab.numberOfChannels,s0=Math.floor((it.ts||0)*sr),s1=Math.min(ab.length,it.te!=null?Math.floor(it.te*sr):ab.length),n=Math.max(0,s1-s0);
- const out=new DataView(new ArrayBuffer(44+n*ch*2));const W=(o,t)=>{for(let i=0;i<t.length;i++)out.setUint8(o+i,t.charCodeAt(i))};
- W(0,'RIFF');out.setUint32(4,36+n*ch*2,true);W(8,'WAVE');W(12,'fmt ');out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,ch,true);out.setUint32(24,sr,true);out.setUint32(28,sr*ch*2,true);out.setUint16(32,ch*2,true);out.setUint16(34,16,true);W(36,'data');out.setUint32(40,n*ch*2,true);
- const chans=[];for(let c=0;c<ch;c++)chans.push(ab.getChannelData(c));let o=44;
- for(let i=0;i<n;i++)for(let c=0;c<ch;c++){const v=Math.max(-1,Math.min(1,chans[c][s0+i]));out.setInt16(o,v<0?v*0x8000:v*0x7fff,true);o+=2}
- const url=URL.createObjectURL(new Blob([out.buffer],{type:'audio/wav'}));const a=document.createElement('a');a.href=url;a.download=(it.name||'audio').replace(/\.[^.]+$/,'')+'-trimmed.wav';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);ac.close&&ac.close();
- }catch(e){alert('Could not export this audio: '+e.message)}}
-
 /* ---------- paint editor (image editor) ---------- */
 function openPaint(src,onSave){
  const ov=ek('div',{className:'mback'},document.body);ov.style.zIndex=1000001;
@@ -164,14 +147,8 @@ function setImgSrc(it,src){const im=new Image();im.onload=()=>{it.src=src;it.ar=
 
 /* ---------- templates, swim lanes, and new paintings from the + menu ---------- */
 function link(a,b,label){B().lines=B().lines||[];B().lines.push({a:a.id,b:b.id,t:label||'',arrow:1,dash:0})}
-function tplFlow(){const o=placeAtView();const s=newItem('shape',{shape:'term',text:'Start',c:'#cfe6f7',sw:2,x:o.x,y:o.y,w:150,h:64});const p=newItem('note',{text:'Step',x:o.x,y:o.y+120,w:210,h:110});const d=newItem('shape',{shape:'diamond',text:'Decision?',c:'#fff2b3',sw:2,x:o.x,y:o.y+270,w:170,h:110});const e=newItem('shape',{shape:'term',text:'End',c:'#cfe6f7',sw:2,x:o.x,y:o.y+420,w:150,h:64});link(s,p);link(p,d);link(d,e,'yes');save();show()}
-function tplKanban(){const o=placeAtView();['To do','Doing','Done'].forEach((t,i)=>newItem('col',{text:t,x:o.x+i*290,y:o.y,w:270,h:420}));save();show()}
-function tplMind(){const o=placeAtView();const c=newItem('shape',{shape:'ellipse',text:'Main idea',c:'#fff2b3',sw:2,x:o.x+300,y:o.y+200,w:200,h:120});
- [['Idea 1',0,-160],['Idea 2',1,0],['Idea 3',2,160],['Idea 4',3,0]].forEach(([t,k,dy],i)=>{const x=[o.x,o.x+600,o.x+300,o.x][k],y=o.y+200+[0,0,0,0][k]+(k==0?0:0);const n=newItem('note',{text:t,x:[o.x,o.x+600,o.x+300,o.x][k],y:[o.y+60,o.y+200,o.y+380,o.y+200][k],w:200,h:110});link(c,n)});save();show()}
-function tplStory(){const o=placeAtView();for(let i=0;i<4;i++)newItem('note',{text:'Scene '+(i+1)+'\n\nWhat happens',x:o.x+i*240,y:o.y,w:220,h:170});save();show()}
 const _ph=()=>plusHooks;
-plusHooks.add.push(()=>[{t:'Row',f:()=>{const o=placeAtView();newItem('col',{text:'Row',x:o.x,y:o.y,w:600,h:200,c:'#eef4ff'})}},{t:'Painting (image editor)',f:()=>openPaint(null,s=>{const im=new Image();im.onload=()=>{const w=260,it=newItem('img',{src:s,x:placeAtView().x,y:placeAtView().y,w,h:Math.round(w*im.height/im.width)+20,ar:im.height/im.width});save()};im.src=s})}]);
-plusHooks.tools.push(()=>[{t:'Templates',sub:[{t:'Flowchart',f:tplFlow},{t:'Kanban board',f:tplKanban},{t:'Mind map',f:tplMind},{t:'Storyboard',f:tplStory}]}]);
+plusHooks.add.push(()=>[{t:'Row',f:()=>{const o=placeAtView();newItem('col',{text:'Row',x:o.x,y:o.y,w:600,h:200,c:'#eef4ff'})}},{t:'Timeline',f:()=>newTimeline(placeAtView())},{t:'Painting',f:()=>openPaint(null,s=>{const im=new Image();im.onload=()=>{const w=260,it=newItem('img',{src:s,x:placeAtView().x,y:placeAtView().y,w,h:Math.round(w*im.height/im.width)+20,ar:im.height/im.width});save()};im.src=s})}]);
 
 /* ---------- SVG and draw.io export and import ---------- */
 function boardBounds(items){const x0=Math.min(...items.map(i=>i.x))-30,y0=Math.min(...items.map(i=>i.y))-30,x1=Math.max(...items.map(i=>i.x+i.w))+30,y1=Math.max(...items.map(i=>i.y+i.h))+30;return{x0,y0,W:x1-x0,H:y1-y0}}

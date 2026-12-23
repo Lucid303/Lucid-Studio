@@ -434,16 +434,8 @@ addEventListener('keydown',async e=>{const mod=e.ctrlKey||e.metaKey,k=e.key.toLo
  else if(k=='escape'){clearSel();const p=document.getElementById('epanel');if(p)p.remove()}
  else if(k=='enter'&&sel&&sel.t=='entry'){openEntry(sel)}
  else if(k.startsWith('arrow')&&selList().length){e.preventDefault();const st=e.shiftKey?50:10,dx=k=='arrowleft'?-st:k=='arrowright'?st:0,dy=k=='arrowup'?-st:k=='arrowdown'?st:0;dragSet().forEach(o=>{o.x=Math.max(0,o.x+dx);o.y=Math.max(0,o.y+dy);applyGeom(o)});drawLines();save()}});
-function arrangeCards(){const b=B(),L=b.items.filter(i=>i.t!='col'&&!i.col);if(L.length<2)return;const C=L.map(i=>({i,x:i.x+i.w/2,y:i.y+i.h/2})),ix={};C.forEach(c=>ix[c.i.id]=c);const cx=520,cy=360;
- for(let n=0;n<300;n++)C.forEach(a=>{let fx=0,fy=0;C.forEach(c=>{if(a==c)return;const dx=a.x-c.x,dy=a.y-c.y,q=dx*dx+dy*dy+.01,d=Math.sqrt(q),f=60000/q;fx+=dx/d*f;fy+=dy/d*f});
-  (b.lines||[]).forEach(l=>{const o=l.a==a.i.id?ix[l.b]:l.b==a.i.id?ix[l.a]:null;if(!o)return;const dx=o.x-a.x,dy=o.y-a.y,d=Math.hypot(dx,dy)||1,f=(d-320)*.02;fx+=dx/d*f;fy+=dy/d*f});fx+=(cx-a.x)*.0015;fy+=(cy-a.y)*.0015;a.x+=Math.max(-10,Math.min(10,fx));a.y+=Math.max(-10,Math.min(10,fy))});
- C.forEach(c=>{c.i.x=Math.max(10,Math.round(c.x-c.i.w/2));c.i.y=Math.max(10,Math.round(c.y-c.i.h/2))});save();showBoard()}
 function worldToBoard(i){const b=S.boards[i];if(b.type!='world')return;b.items=(b.ents||[]).map(e=>({id:e.id,t:'entry',x:Math.max(10,Math.round(e.x*2.2)),y:Math.max(10,Math.round(e.y*2.2)),w:190,h:165,text:'',name:e.name,kind:e.type,img:e.img||'',bio:e.bio||'',tags:e.tags||[],fields:e.fields||{}}));
  b.lines=(b.links||[]).map(l=>({a:l.a,b:l.b,t:l.t||'',arrow:1,dash:0}));b.type='board';delete b.ents;delete b.links;S.cur=i;save();show()}
-function timelineView(){const b=B();let p=document.getElementById('tlpanel');if(p){p.remove();return}p=ek('aside',{id:'tlpanel'},document.getElementById('main'));
- const L=b.items.filter(x=>x.t=='entry'&&x.fields&&x.fields.When).map(x=>({x,n:parseFloat(String(x.fields.When).replace(/[^0-9.\-]/g,''))})).sort((a,c)=>(isNaN(a.n)?1e12:a.n)-(isNaN(c.n)?1e12:c.n)||String(a.x.fields.When).localeCompare(String(c.x.fields.When)));
- p.innerHTML='<button id="tlx" style="float:right">Close</button><b>Timeline</b><div style="color:var(--mut);margin:6px 0">Entries with a When field, in order.</div>'+(L.length?L.map((o,i)=>`<div class="wi" data-i="${i}"><b>${esc(o.x.fields.When)}</b> ${esc(o.x.name)} <small>${esc(o.x.kind||'')}</small></div>`).join(''):'<div>Add a field called When to an entry (events have one) and it appears here.</div>');
- p.querySelector('#tlx').onclick=()=>p.remove();p.querySelectorAll('[data-i]').forEach(r=>r.onclick=()=>{const it=L[+r.dataset.i].x;clearSel();msel.add(it);sel=it;const el=cardEl(it);if(el)el.classList.add('sel');const v=document.getElementById('view');v.scrollTo(Math.max(0,it.x-120),Math.max(0,it.y-120))})}
 function openEntry(it){let p=document.getElementById('epanel');if(!p)p=ek('aside',{id:'epanel'},document.getElementById('main'));const b=B();it.fields=it.fields||{};it.tags=it.tags||[];
  const kinds=kindLib(),tpl=[...new Set([...(WF[String(it.kind||'').toLowerCase()]||[]),...Object.keys(it.fields)])],
   others=b.items.filter(x=>x!=it&&x.t!='col'),lab=x=>String(x.t=='entry'?x.name:(x.text||x.title||x.name||x.t)).slice(0,32)||x.t,tags=tagLib(),

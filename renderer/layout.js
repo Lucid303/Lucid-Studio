@@ -88,7 +88,7 @@ html body #gear:hover{background:var(--acs,#e8f1fb)!important;border-color:var(-
  /* ---------- left panel (Library) ---------- */
  const lbar=document.createElement('div');lbar.className='pbar';lbar.innerHTML='<button class="pbtn" id="lbtn" title="Minimize the Library (Ctrl+B)"></button><span class="plab">Library</span>';
  const chips=document.createElement('div');chips.id='chips';
- const FL=[['all','All'],['board','Boards'],['plan','Plans'],['world','Worlds'],['build','3D']];
+ const FL=[['all','All'],['board','Boards'],['plan','Plans'],['build','3D']];
  FL.forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.dataset.k=k;b.onclick=()=>{P.f=k;keep();window.tabs()};chips.append(b)});
  side.insertBefore(lbar,tabsEl);side.insertBefore(chips,tabsEl);
 
@@ -143,7 +143,7 @@ html body #gear:hover{background:var(--acs,#e8f1fb)!important;border-color:var(-
  function decorate(){const bs=[...tabsEl.children];bs.forEach((e,i0)=>{const i=e.dataset.i!==undefined?+e.dataset.i:i0;const b=S.boards[i];if(!b||e.tagName!='BUTTON')return;
    const name=b.name||'Untitled';e.title=name;e.dataset.type=b.type||'board';
    e.innerHTML='<i class="th" style="'+thumb(b,i)+'"></i><span class="tt"><b>'+esc(name)+'</b><small>'+meta(b)+'</small></span>';
-   e.hidden=!(P.f=='all'||P.f==(b.type||'board'))});
+   e.hidden=!(P.f=='all'||P.f=='world'||P.f==(b.type||'board'))});
   chips.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.k==P.f))}
  const _tabs=window.tabs;window.tabs=function(){_tabs.apply(this,arguments);try{decorate()}catch(e){console.error(e)}};
  const _show=window.show;window.show=function(){rbody.innerHTML='';crumb.textContent=B()?('/ '+(B().name||'Untitled')):'';const r=_show.apply(this,arguments);syncStrip();return r};
@@ -171,15 +171,15 @@ html body #gear:hover{background:var(--acs,#e8f1fb)!important;border-color:var(-
   const btn=document.createElement('button');btn.textContent='Appearance';btn.dataset.k='appearance';bar.insertBefore(btn,bar.firstChild);
   const render=()=>{const body=document.querySelector('.modal .mbody');if(!body)return;[...bar.children].forEach(b=>b.classList.toggle('on',b===btn));body.innerHTML='';
    const sec=(t,d)=>{const s=document.createElement('div');s.className='sec';s.innerHTML='<b>'+t+'</b>'+(d?'<div style="color:var(--mut);margin-bottom:8px">'+d+'</div>':'');body.append(s);return s};
-   const radio=(s,name,val,label,sub,on,fn)=>{const l=document.createElement('label');l.className='row';l.style.cssText='align-items:flex-start;cursor:pointer';l.innerHTML='<input type="radio" name="'+name+'" '+(on?'checked':'')+' style="margin-top:4px"><span><b style="display:inline;margin:0">'+label+'</b><br><span style="color:var(--mut);font-size:12px">'+sub+'</span></span>';l.querySelector('input').onchange=fn;s.append(l)};
-   const check=(s,label,sub,on,fn)=>{const l=document.createElement('label');l.className='row';l.style.cssText='align-items:flex-start;cursor:pointer';l.innerHTML='<input type="checkbox" '+(on?'checked':'')+' style="margin-top:4px"><span><b style="display:inline;margin:0">'+label+'</b><br><span style="color:var(--mut);font-size:12px">'+sub+'</span></span>';l.querySelector('input').onchange=e=>fn(e.target.checked);s.append(l)};
+   const radio=(s,name,val,label,sub,on,fn)=>{const l=document.createElement('label');l.className='row';l.style.cssText='align-items:center;gap:10px;cursor:pointer';l.innerHTML='<input type="radio" name="'+name+'" '+(on?'checked':'')+' style="margin:0;flex:none;width:16px;height:16px"><span><b style="display:inline;margin:0">'+label+'</b><br><span style="color:var(--mut);font-size:12px">'+sub+'</span></span>';l.querySelector('input').onchange=fn;s.append(l)};
+   const check=(s,label,sub,on,fn)=>{const l=document.createElement('label');l.className='row';l.style.cssText='align-items:center;gap:10px;cursor:pointer';l.innerHTML='<input type="checkbox" '+(on?'checked':'')+' style="margin:0;flex:none;width:16px;height:16px"><span><b style="display:inline;margin:0">'+label+'</b><br><span style="color:var(--mut);font-size:12px">'+sub+'</span></span>';l.querySelector('input').onchange=e=>fn(e.target.checked);s.append(l)};
    const s1=sec('When a side panel is minimized');
    radio(s1,'lvl','icons','Show icons','',P.lvl=='icons',()=>{P.lvl='icons';keep();apply()});
    radio(s1,'lvl','edge','Hide it completely','',P.lvl=='edge',()=>{P.lvl='edge';keep();apply()});
    const s2=sec('Auto-hide');
    check(s2,'Auto-hide the left panel (Library)','',P.ahL,v=>{P.ahL=v;keep();apply()});
    check(s2,'Auto-hide the right panel (Details)','',P.ahR,v=>{P.ahR=v;keep();apply()});
-   const s3=sec('Color profiles');renderProfiles(s3,render);const rr=document.createElement('div');rr.className='row';body.append(rr);const rs=document.createElement('button');rs.textContent='Reset the panels';rs.onclick=()=>{P=Object.assign(P,{l:'open',r:'open',lvl:'icons',ahL:false,ahR:false,f:'all'});keep();apply();decorate();render()};rr.append(rs)};
+   renderProfiles(body,render);const rr=document.createElement('div');rr.className='row';body.append(rr);const rs=document.createElement('button');rs.textContent='Reset the panels';rs.onclick=()=>{P=Object.assign(P,{l:'open',r:'open',lvl:'icons',ahL:false,ahR:false,f:'all'});keep();apply();decorate();render()};rr.append(rs)};
   btn.onclick=render;if(tab==='appearance')render()};
 
  /* ---------- update notice: v1.14.9 put the "Update available" button inside a hidden container; show it in the top bar ---------- */
