@@ -65,8 +65,8 @@ body.l-ah #ledge,body.r-ah #redge{display:none!important}
 body.l-ah.l-icons #side .plab,body.l-ah #side .plab{display:block}body.l-ah.l-icons #chips{display:flex}body.l-ah.l-icons #tabs .tt{display:flex}
 body.r-ah.r-icons #rbody{display:flex}body.r-ah #rstrip{display:none}body.r-ah #rside .plab{display:block}
 /* header */
-#gsrch{position:static;flex:1 1 180px;max-width:460px;margin-left:16px;min-width:140px;height:32px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 14px;border-radius:99px;color:var(--mut);cursor:pointer;-webkit-app-region:no-drag;background:var(--paper);border:1px solid var(--line);font-size:14px}
-#gsrch:hover{border-color:var(--acc)}#gsrch kbd{font:12px inherit;color:var(--mut);opacity:.8}
+#gsrch{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,32vw);min-width:140px;z-index:3;height:32px;display:flex;align-items:center;justify-content:center;text-align:center;gap:8px;padding:0 14px;border-radius:99px;color:var(--mut);cursor:pointer;-webkit-app-region:no-drag;background:var(--paper);border:1px solid var(--line);font-size:14px}
+#srch,#side input[type=search],#side input[type=text]{text-align:center}#gsrch:hover{border-color:var(--acc)}#gsrch kbd{font:12px inherit;color:var(--mut);opacity:.8}
 header{position:relative}
 #bcrumb{color:var(--mut);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:22vw}
 #drvc .ok{display:none!important}#updb{height:32px!important;padding:0 14px!important;font-size:12px!important;font-weight:600!important;-webkit-app-region:no-drag;flex:none}#updb:disabled{opacity:.8;cursor:default}#sall{display:none!important}
@@ -78,7 +78,7 @@ html body #gear:hover{background:var(--acs,#e8f1fb)!important;border-color:var(-
  /* ---------- header ---------- */
  const IC={l:'<svg viewBox="0 0 16 16"><path d="M9 3L4 8l5 5"/><path d="M13 3L8 8l5 5" opacity=".0"/></svg>',r:'<svg viewBox="0 0 16 16"><path d="M7 3l5 5-5 5"/></svg>',
   det:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></svg>',add:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',fit:'<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'};
- const gs=document.createElement('div');gs.id='gsrch';gs.title='Search every board (Ctrl+Shift+F)';gs.innerHTML='<span>Search all</span><kbd>Ctrl+Shift+F</kbd>';gs.onclick=()=>window.searchAll&&searchAll();
+ const gs=document.createElement('div');gs.id='gsrch';gs.title='Search every board';gs.innerHTML='<span>Search all</span>';gs.onclick=()=>window.searchAll&&searchAll();
  const crumb=document.createElement('span');crumb.id='bcrumb';const logo=hd.querySelector('.logo');if(logo)logo.after(crumb);crumb.after(gs);
  const gear=$('#gear'),drvc=$('#drvc'),sp=hd.querySelector('.sp'),wc=$('#wcbar');
  if(gear){gear.innerHTML=gear.innerHTML+'<span>Settings</span>';gear.title='Settings';if(sp){sp.after(drvc,gear)}}
@@ -173,19 +173,18 @@ html body #gear:hover{background:var(--acs,#e8f1fb)!important;border-color:var(-
    const sec=(t,d)=>{const s=document.createElement('div');s.className='sec';s.innerHTML='<b>'+t+'</b>'+(d?'<div style="color:var(--mut);margin-bottom:8px">'+d+'</div>':'');body.append(s);return s};
    const radio=(s,name,val,label,sub,on,fn)=>{const l=document.createElement('label');l.className='row';l.style.cssText='align-items:flex-start;cursor:pointer';l.innerHTML='<input type="radio" name="'+name+'" '+(on?'checked':'')+' style="margin-top:4px"><span><b style="display:inline;margin:0">'+label+'</b><br><span style="color:var(--mut);font-size:12px">'+sub+'</span></span>';l.querySelector('input').onchange=fn;s.append(l)};
    const check=(s,label,sub,on,fn)=>{const l=document.createElement('label');l.className='row';l.style.cssText='align-items:flex-start;cursor:pointer';l.innerHTML='<input type="checkbox" '+(on?'checked':'')+' style="margin-top:4px"><span><b style="display:inline;margin:0">'+label+'</b><br><span style="color:var(--mut);font-size:12px">'+sub+'</span></span>';l.querySelector('input').onchange=e=>fn(e.target.checked);s.append(l)};
-   const s1=sec('When a side panel is minimized','Use the arrow button just under the top bar (or Ctrl+B for the left panel, Ctrl+Shift+B for the right) to minimize or reopen a panel.');
-   radio(s1,'lvl','icons','Show icons','The panel shrinks to a narrow strip: board thumbnails on the left, quick buttons on the right.',P.lvl=='icons',()=>{P.lvl='icons';keep();apply()});
-   radio(s1,'lvl','edge','Hide it completely','Only a small arrow is left at the edge of the window to bring it back.',P.lvl=='edge',()=>{P.lvl='edge';keep();apply()});
-   const s2=sec('Auto-hide','Like the Windows taskbar: the panel slides out of the way and comes back when you move the mouse to that edge of the window. While auto-hide is on, the panel does not use up any space.');
-   check(s2,'Auto-hide the left panel (Library)','Move the mouse to the left edge to bring it back.',P.ahL,v=>{P.ahL=v;keep();apply()});
-   check(s2,'Auto-hide the right panel (Details)','Move the mouse to the right edge to bring it back. It also slides in by itself when you select something.',P.ahR,v=>{P.ahR=v;keep();apply()});
-   const s3=sec('Colours and look');const r=document.createElement('div');r.className='row';s3.append(r);const cp=document.createElement('button');cp.textContent='Colour profiles...';cp.onclick=()=>{document.querySelector('.mback')&&document.querySelector('.mback').remove();window.openSettings('prof')};r.append(cp);
-   const rs=document.createElement('button');rs.textContent='Reset the panels';rs.onclick=()=>{P=Object.assign(P,{l:'open',r:'open',lvl:'icons',ahL:false,ahR:false,f:'all'});keep();apply();decorate();render()};r.append(rs)};
+   const s1=sec('When a side panel is minimized');
+   radio(s1,'lvl','icons','Show icons','',P.lvl=='icons',()=>{P.lvl='icons';keep();apply()});
+   radio(s1,'lvl','edge','Hide it completely','',P.lvl=='edge',()=>{P.lvl='edge';keep();apply()});
+   const s2=sec('Auto-hide');
+   check(s2,'Auto-hide the left panel (Library)','',P.ahL,v=>{P.ahL=v;keep();apply()});
+   check(s2,'Auto-hide the right panel (Details)','',P.ahR,v=>{P.ahR=v;keep();apply()});
+   const s3=sec('Color profiles');renderProfiles(s3,render);const rr=document.createElement('div');rr.className='row';body.append(rr);const rs=document.createElement('button');rs.textContent='Reset the panels';rs.onclick=()=>{P=Object.assign(P,{l:'open',r:'open',lvl:'icons',ahL:false,ahR:false,f:'all'});keep();apply();decorate();render()};rr.append(rs)};
   btn.onclick=render;if(tab==='appearance')render()};
 
  /* ---------- update notice: v1.14.9 put the "Update available" button inside a hidden container; show it in the top bar ---------- */
  const leg=$('#legacy');
- const liftUpd=()=>{const b=document.getElementById('updb');if(!b)return;if(b.parentNode!==hd)(drvc||gear).before(b);
+ const liftUpd=()=>{const b=document.getElementById('updb');if(!b)return;if(b.parentNode!==hd){const bc=document.getElementById('bcrumb');if(bc)bc.after(b);else(drvc||gear).before(b)}
   if(b.dataset.inst)return;b.dataset.inst='1';
   /* one click: download, swap the exe, restart */
   b.addEventListener('click',async e=>{if(!(window.api&&api.installUpdate))return;e.stopImmediatePropagation();e.preventDefault();if(b.disabled)return;
@@ -207,7 +206,7 @@ html body #gear:hover{background:var(--acs,#e8f1fb)!important;border-color:var(-
    const s=sec('Updates');
    if(!(window.api&&api.checkUpdate)){s.insertAdjacentHTML('beforeend','<div>Update checks only work in the desktop app (the exe).</div>');return}
    const r0=await api.checkUpdate();
-   s.insertAdjacentHTML('beforeend','<div style="color:var(--mut);margin-bottom:8px">You are running v'+esc(r0.cur||'?')+'. The app asks GitHub for your newest release when it starts and every 6 hours. When one is newer, an "Update available" button appears in the top bar. Your GitHub repository must be public, and its build must have finished (the exe is attached to a Release, which appears about 3 minutes after you upload).</div>');
+   s.insertAdjacentHTML('beforeend','<div style="color:var(--mut);margin-bottom:8px">You are running v'+esc(r0.cur||'?')+'</div>');
    const r=document.createElement('div');r.className='row';s.append(r);const inp=document.createElement('input');inp.placeholder='yourname/lucid-studio';inp.value=r0.repo||'';inp.style.cssText='flex:1;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)';r.append(inp);
    const out=document.createElement('div');out.style.cssText='margin:8px 0;min-height:20px';s.append(out);
    const chk=async()=>{out.style.color='';out.textContent='Checking...';const v=inp.value.trim();if(v!==(r0.repo||'')){if(!await api.setRepo(v)){out.style.color='var(--danger)';out.textContent='That does not look like owner/name.';return}r0.repo=v}
@@ -215,9 +214,7 @@ html body #gear:hover{background:var(--acs,#e8f1fb)!important;border-color:var(-
     if(!x.tag){out.textContent='No release found yet. Upload to GitHub and wait for the build to finish.';return}
     out.textContent=(x.tag==x.cur?'You have the newest version (v'+x.cur+').':'Newest release: v'+x.tag+' (you have v'+x.cur+').');try{window.checkUpdates&&checkUpdates(false)}catch(e){}};
    const bs=document.createElement('button');bs.textContent='Save and check now';bs.className='on';bs.onclick=chk;r.append(bs);
-   if(r0.repo)chk();
-   const t=sec('Other tools');const tr=document.createElement('div');tr.className='row';t.append(tr);
-   (window.moreItems||[]).forEach(i=>{const b=document.createElement('button');b.textContent=i.t.replace(/ \(.*\)$/,'').replace(/ \/ set update repository$/,'');if(/update/i.test(i.t))return;b.onclick=()=>{const m=document.querySelector('.mback');if(m)m.remove();i.f()};tr.append(b)})};
+   if(r0.repo)chk();};
   btn.onclick=render;if(tab==='updates')render()};
 
  apply();try{decorate()}catch(e){}

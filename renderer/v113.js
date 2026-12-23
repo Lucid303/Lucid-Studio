@@ -29,7 +29,7 @@ function renderTypes(body){
    S.boards.forEach(b=>(b.items||[]).forEach(i=>{if(i.t=='entry'&&String(i.kind)==old)i.kind=nv}));if(S.defType==old)S.defType=nv;t.name=nv;save();renderTypes(body)};
   const cb=ek('button',{},r1);cb.innerHTML='<span class="swatch" style="background:'+t.color+'"></span>Color';cb.onclick=()=>colorDialog(t.color,c=>{t.color=c;save();renderTypes(body)});
   ek('button',{textContent:S.defType==t.name?'Default (in use)':'Make default',onclick:()=>{S.defType=t.name;save();renderTypes(body)}},r1);
-  ek('button',{textContent:'Delete type',onclick:()=>{if(types().length<2)return alert('Keep at least one type');if(!confirm('Delete the type "'+t.name+'"? Entries keep their text.'))return;S.types.splice(ti,1);if(S.defType==t.name)S.defType=S.types[0].name;save();renderTypes(body)}},r1);
+  ek('button',{textContent:'Delete type',onclick:async ()=>{if(types().length<2)return alert('Keep at least one type');if(!(await askYes('Delete the type "'+t.name+'"? Entries keep their text.')))return;S.types.splice(ti,1);if(S.defType==t.name)S.defType=S.types[0].name;save();renderTypes(body)}},r1);
   t.fields.forEach((f,fi)=>{const rr=ek('div',{className:'row'},box);const fi2=ek('input',{value:f},rr);fi2.style.width='200px';
    fi2.onchange=()=>{t.fields[fi]=fi2.value.trim()||f;save()};
    ek('button',{textContent:'Up',onclick:()=>{if(fi>0){[t.fields[fi-1],t.fields[fi]]=[t.fields[fi],t.fields[fi-1]];save();renderTypes(body)}}},rr);
@@ -49,11 +49,11 @@ function renderTypes(body){
  const ra=ek('div',{className:'row'},body);const tn=ek('input',{placeholder:'New tag name'},ra);tn.style.width='160px';
  ek('button',{textContent:'Add tag',onclick:()=>{const v=tn.value.trim();if(!v)return;S.tagPresets=S.tagPresets||[];if(!S.tagPresets.some(t=>t.name==v))S.tagPresets.push({name:v,color:'#cfe6f7'});save();renderTypes(body)}},ra);
 }
-const _os13=window.openSettings;
-window.openSettings=function(tab){_os13(tab==='types'?'backup':tab);const bar=document.querySelector('.modal .stabs');if(!bar)return;
- const btn=ek('button',{textContent:'Entry types & tags'},bar);btn.dataset.k='types';
- btn.onclick=()=>{[...bar.children].forEach(b=>b.classList.toggle('on',b===btn));const body=document.querySelector('.modal .mbody');renderTypes(body)};
- if(tab=='types')btn.onclick()};
+/* entry types and tags are edited from the entry itself (the "Types & tags" button on an entry), not from Settings */
+window.openTypes=function(){const M=modal('Entry types & tags','720px');renderTypes(M.body);return M};
+const _oe13b=window.openEntry;
+window.openEntry=function(it){_oe13b(it);const p=document.getElementById('epanel');if(!p||p.querySelector('#etypes'))return;const b=ek('button',{id:'etypes',textContent:'Edit types & tags...',title:'Change the entry types, their fields and the tag presets'},p);b.style.cssText='margin:8px 0;align-self:flex-start';b.onclick=()=>openTypes()};
+ctxExtras.push((it,items)=>{if(it.t=='entry')items.push({t:'Edit entry types & tags...',f:()=>openTypes()})});
 
 /* ---------- board tools: Unsorted tray and layers ---------- */
 function placeAtView(){const v=document.getElementById('view');return{x:v.scrollLeft/bz+120,y:v.scrollTop/bz+120}}
@@ -74,13 +74,12 @@ function openLayers(){const M=modal('Layers','320px');
  const note=ek('div',{textContent:'Move cards to a layer from the right-click menu. Unticked layers are hidden.'},M.body);note.style.cssText='font-size:12px;color:var(--mut,#5b6673);margin-top:8px'}
 const _tools13=window.tools;
 window.tools=function(){_tools13();
- if(B().type=='board'){const R=document.querySelector('#tools .tbr');if(R){const tb=ek('button',{id:'trayBtn',textContent:'Unsorted',title:'Cards kept aside'},R);tb.onclick=openTray;updTrayBtn();ek('button',{textContent:'Layers',title:'Show or hide layers'},R).onclick=openLayers}}
+ if(B().type=='board'){const R=document.querySelector('#tools .tbr');if(R){const tb=ek('button',{id:'trayBtn',textContent:'Unsorted',title:'Cards kept aside'},R);tb.onclick=openTray;updTrayBtn()}}
  if(B().type=='plan'&&typeof curUnder=='function'&&curUnder()){const t=document.getElementById('tools');if(t)ek('button',{textContent:'Edit blueprint image',title:'Paint on the blueprint picture'},t).onclick=()=>{const u=curUnder();openPaint(u.src,s=>{u.src=s;save();draw()})}}};
 
 /* ---------- card menu additions ---------- */
 ctxExtras.push((it,items,T)=>{
- if(it.t=='col'){}else{items.push({sep:1},{t:'Rotate 90°',f:()=>{T.forEach(o=>{o.rot=((o.rot||0)+90)%360});T.forEach(o=>rebuild(o));save()}})}
- items.push({t:'Layer',sub:[1,2,3,4].map(n=>({t:'Layer '+n,f:()=>{T.forEach(o=>{o.layer=n-1});save();show()}}))});
+ 
  items.push({t:'Send to Unsorted',f:()=>{B().tray=B().tray||[];const gone=new Set(T);B().items=B().items.filter(i=>!gone.has(i));T.forEach(o=>{delete o.col;B().tray.push(o)});msel.clear();save();show()}});
  if(it.t=='shape')items.push({sep:1},{t:'Bold text',f:()=>{it.tb=!it.tb;rebuild(it);save()}},{t:'Italic text',f:()=>{it.ti=!it.ti;rebuild(it);save()}},{t:'Text size',sub:[12,14,18,24,32].map(n=>({t:n+' px',f:()=>{it.tsz=n;rebuild(it);save()}}))});
  if(it.t=='img')items.push({t:'Edit in paint editor',f:()=>openPaint(it.src,s=>setImgSrc(it,s))});
@@ -146,9 +145,9 @@ function openPaint(src,onSave){
   while(stack.length){const yy=stack.pop(),xx=stack.pop();if(xx<0||yy<0||xx>=W||yy>=H)continue;const p=yy*W+xx;if(seen[p]||!same(p))continue;seen[p]=1;
    d[p*4]=fr;d[p*4+1]=fg;d[p*4+2]=fb;d[p*4+3]=255;stack.push(xx+1,yy,xx-1,yy,xx,yy+1,xx,yy-1)}
   cx.putImageData(img,0,0)}
- cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);const p=pos(e);
+ cv.onpointerdown=async e=>{cv.setPointerCapture(e.pointerId);const p=pos(e);
   if(tool=='fill'){push();fill(Math.round(p[0]),Math.round(p[1]));return}
-  if(tool=='text'){const t=prompt('Text to add');if(t){push();cx.fillStyle=col;cx.font=(size*3)+'px Inter,Segoe UI,system-ui,sans-serif';cx.fillText(t,p[0],p[1])}return}
+  if(tool=='text'){const t=(await askText('Text to add'));if(t){push();cx.fillStyle=col;cx.font=(size*3)+'px Inter,Segoe UI,system-ui,sans-serif';cx.fillText(t,p[0],p[1])}return}
   push();st=p;snap=cx.getImageData(0,0,cv.width,cv.height);
   if(tool=='brush'||tool=='eraser'){cx.beginPath();cx.moveTo(p[0],p[1]);cx.lineCap='round';cx.lineJoin='round';cx.lineWidth=size;cx.strokeStyle=tool=='eraser'?'#ffffff':col;cx.fillStyle=cx.strokeStyle}};
  cv.onpointermove=e=>{if(!st)return;const p=pos(e);
@@ -171,7 +170,7 @@ function tplMind(){const o=placeAtView();const c=newItem('shape',{shape:'ellipse
  [['Idea 1',0,-160],['Idea 2',1,0],['Idea 3',2,160],['Idea 4',3,0]].forEach(([t,k,dy],i)=>{const x=[o.x,o.x+600,o.x+300,o.x][k],y=o.y+200+[0,0,0,0][k]+(k==0?0:0);const n=newItem('note',{text:t,x:[o.x,o.x+600,o.x+300,o.x][k],y:[o.y+60,o.y+200,o.y+380,o.y+200][k],w:200,h:110});link(c,n)});save();show()}
 function tplStory(){const o=placeAtView();for(let i=0;i<4;i++)newItem('note',{text:'Scene '+(i+1)+'\n\nWhat happens',x:o.x+i*240,y:o.y,w:220,h:170});save();show()}
 const _ph=()=>plusHooks;
-plusHooks.add.push(()=>[{t:'Swim lane (column)',f:()=>{const o=placeAtView();newItem('col',{text:'Lane',x:o.x,y:o.y,w:600,h:200,c:'#eef4ff'})}},{t:'Painting (image editor)',f:()=>openPaint(null,s=>{const im=new Image();im.onload=()=>{const w=260,it=newItem('img',{src:s,x:placeAtView().x,y:placeAtView().y,w,h:Math.round(w*im.height/im.width)+20,ar:im.height/im.width});save()};im.src=s})}]);
+plusHooks.add.push(()=>[{t:'Row',f:()=>{const o=placeAtView();newItem('col',{text:'Row',x:o.x,y:o.y,w:600,h:200,c:'#eef4ff'})}},{t:'Painting (image editor)',f:()=>openPaint(null,s=>{const im=new Image();im.onload=()=>{const w=260,it=newItem('img',{src:s,x:placeAtView().x,y:placeAtView().y,w,h:Math.round(w*im.height/im.width)+20,ar:im.height/im.width});save()};im.src=s})}]);
 plusHooks.tools.push(()=>[{t:'Templates',sub:[{t:'Flowchart',f:tplFlow},{t:'Kanban board',f:tplKanban},{t:'Mind map',f:tplMind},{t:'Storyboard',f:tplStory}]}]);
 
 /* ---------- SVG and draw.io export and import ---------- */

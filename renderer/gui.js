@@ -1,7 +1,7 @@
 /* Lucid Studio v1.14.2 - interface polish layer.
    Rules: 8-point spacing, 4 text sizes (12/14/16/24) and 2 weights (400/600),
-   60-30-10 colour (neutral surfaces, panels, one accent), soft elevation, clear states.
-   Everything is derived from the colour profile (main / complementary / accent),
+   60-30-10 color (neutral surfaces, panels, one accent), soft elevation, clear states.
+   Everything is derived from the color profile (main / complementary / accent),
    so every profile, including ones you make in Settings > Color profiles, follows the same rules. */
 (function(){
  /* three new starter profiles (added once, never re-added if you delete them) */
@@ -78,10 +78,10 @@ html[data-theme] .prof{border-radius:var(--r2);padding:var(--sp3);margin:var(--s
 html[data-theme] .mback{backdrop-filter:blur(2px)}
 html[data-theme] .modal input,html[data-theme] .modal select,html[data-theme] .modal textarea,html[data-theme] #epanel input,html[data-theme] #wside input{border-radius:var(--r1);min-height:32px;padding:0 12px;font-size:var(--fs1)}
 html[data-theme] .modal textarea,html[data-theme] #epanel textarea,html[data-theme] #wside textarea{padding:8px 12px}
-/* colour profile preview strip */
+/* color profile preview strip */
 .pvs{display:flex;height:32px;border-radius:var(--r1);overflow:hidden;border:1px solid var(--line);margin:var(--sp2) 0}.pvs i{flex:1}
 .pvs i.m{flex:6}.pvs i.c{flex:3}.pvs i.a{flex:1}
-/* the 2D and 3D plan views now draw with the theme colours themselves, so the old invert/dim filters are off */
+/* the 2D and 3D plan views now draw with the theme colors themselves, so the old invert/dim filters are off */
 html[data-theme] #c2,html[data-theme] #c3{filter:none!important}
 html[data-theme] input[type=range],html[data-theme] input[type=checkbox],html[data-theme] input[type=radio]{accent-color:var(--acc)}
 /* toast */
@@ -93,7 +93,7 @@ html[data-theme] .tg,html[data-theme] .chip{border-radius:12px;height:24px;line-
 html[data-theme] #zl{min-width:56px;text-align:center}
 `;
  document.head.append(css);
- /* colour profile editor: add a live preview strip (60% surface / 30% panel / 10% accent) */
+ /* color profile editor: add a live preview strip (60% surface / 30% panel / 10% accent) */
  function strips(){
   document.querySelectorAll('.modal .prof').forEach((b,i)=>{
    if(b.querySelector('.pvs'))return;const p=profiles()[i];if(!p)return;

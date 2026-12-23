@@ -27,8 +27,8 @@
  const rot=(x,y,r)=>[x*Math.cos(r*RAD)-y*Math.sin(r*RAD),x*Math.sin(r*RAD)+y*Math.cos(r*RAD)];
  function flat(it,cx,cy){return partsOf(it).map(p=>{const q=rot(p.ox||0,p.oy||0,it.r||0);return{k:p.k||it.k,ox:it.x+q[0]-cx,oy:it.y+q[1]-cy,oz:(it.z||0)+(p.oz||0),w:p.w,d:p.d,h:p.h,r:(it.r||0)+(p.r||0),shape:p.shape||it.shape||'box',col:p.col||(it.col?hexRGB(it.col):undefined)}})}
  function selFurn(){return selItems().filter(s=>s.k=='f').map(s=>({s,f:B().furn[s.i]})).filter(x=>x.f)}
- function group(){const L=selFurn();if(L.length<2)return alert('Select two or more pieces of furniture first (Shift-click, or drag a box around them with the Select tool).');
-  const name=(prompt('Name for this group (for example Dining table)','Group')||'').trim();if(!name)return;snap();
+ async function group(){const L=selFurn();if(L.length<2)return alert('Select two or more pieces of furniture first (Shift-click, or drag a box around them with the Select tool).');
+  const name=((await askText('Name for this group (for example Dining table)','Group'))||'').trim();if(!name)return;snap();
   let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;L.forEach(({f})=>{[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([a,b])=>{const q=rotPt([f.x+a*f.w/2,f.y+b*f.d/2],f);x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])})});
   const cx=(x0+x1)/2,cy=(y0+y1)/2,parts=L.flatMap(({f})=>flat(f,cx,cy)),h=Math.max(...parts.map(p=>p.oz+p.h));
   const idx=new Set(L.map(x=>x.s.i));B().furn=B().furn.filter((_,i)=>!idx.has(i));
@@ -37,11 +37,11 @@
  function ungroup(){const L=selFurn().filter(x=>x.f.parts);if(!L.length)return alert('Select a grouped piece first.');snap();
   const idx=new Set(L.map(x=>x.s.i));const add=[];L.forEach(({f})=>partsOf(f).forEach(p=>{const q=rot(p.ox||0,p.oy||0,f.r||0);add.push({k:p.k||'Custom box',x:Math.round((f.x+q[0])*100)/100,y:Math.round((f.y+q[1])*100)/100,w:p.w,d:p.d,h:p.h,r:((f.r||0)+(p.r||0))%360,z:(f.z||0)+(p.oz||0),shape:p.shape&&p.shape!='box'?p.shape:undefined})}));
   B().furn=B().furn.filter((_,i)=>!idx.has(i)).concat(add);selS=null;selX=[];save();draw();try{inspector()}catch(e){}}
- function saveMine(){const L=selFurn();if(L.length!=1)return alert('Select one piece of furniture (or one group) first.');const f=L[0].f;
-  const name=(prompt('Name for your furniture piece','My '+f.k)||'').trim();if(!name)return;
+ async function saveMine(){const L=selFurn();if(L.length!=1)return alert('Select one piece of furniture (or one group) first.');const f=L[0].f;
+  const name=((await askText('Name for your furniture piece','My '+f.k))||'').trim();if(!name)return;
   const e={name,w:f.w,d:f.d,h:f.h};if(f.shape)e.shape=f.shape;if(f.parts)e.parts=JSON.parse(JSON.stringify(f.parts));
   S.myFurn=my().filter(x=>x.name!=name).concat([e]);syncFU();save();stat('Saved "'+name+'" in the Furniture list (starred)')}
- function dropMine(){if(!my().length)return alert('You have not saved any furniture yet.');const n=(prompt('Type the name of the saved piece to remove:\n'+my().map(x=>x.name).join(', '))||'').trim();if(!n)return;S.myFurn=my().filter(x=>x.name!=n);syncFU();save()}
+ async function dropMine(){if(!my().length)return alert('You have not saved any furniture yet.');const n=((await askText('Type the name of the saved piece to remove:\n'+my().map(x=>x.name).join(', ')))||'').trim();if(!n)return;S.myFurn=my().filter(x=>x.name!=n);syncFU();save()}
  const _fs=window.furnSel;
  window.furnSel=function(){syncFU();_fs();const t=$('#tools');[['Group',group],['Ungroup',ungroup],['Save as my furniture',saveMine],['Remove saved...',dropMine]].forEach(([n,f])=>{const b=document.createElement('button');b.textContent=n;b.onclick=f;t.append(b)})};
  syncFU();document.addEventListener('DOMContentLoaded',syncFU);

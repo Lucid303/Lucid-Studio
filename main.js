@@ -1,10 +1,15 @@
-const{app,BrowserWindow,ipcMain,dialog,session,shell}=require('electron'),path=require('path'),fs=require('fs'),http=require('http');
+const{app,BrowserWindow,ipcMain,dialog,session,shell,Menu}=require('electron'),path=require('path'),fs=require('fs'),http=require('http');
 let win,lastStamp=0;
 const refocus=()=>{try{win.focus();win.webContents.focus()}catch(e){}};
 const cfgP=()=>path.join(app.getPath('userData'),'config.json');
 const cfg=()=>{try{return JSON.parse(fs.readFileSync(cfgP()))}catch(e){return{}}};
 const setCfg=o=>fs.writeFileSync(cfgP(),JSON.stringify(Object.assign(cfg(),o)));
 app.whenReady().then(()=>{win=new BrowserWindow({width:1400,height:900,minWidth:900,minHeight:560,title:'Lucid Studio',frame:false,icon:path.join(__dirname,'build','icon.png'),autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.js'),nodeIntegrationInSubFrames:true}});
+ try{session.defaultSession.setSpellCheckerLanguages(['en-US'])}catch(e){}
+ /* right-clicking a misspelled word shows spelling suggestions; any other right-click goes back to the app's own menu */
+ win.webContents.on('context-menu',(ev,p)=>{if(p.misspelledWord){const items=(p.dictionarySuggestions||[]).slice(0,6).map(s=>({label:s,click:()=>win.webContents.replaceMisspelling(s)}));
+  if(!items.length)items.push({label:'No suggestions',enabled:false});items.push({type:'separator'},{label:'Add "'+p.misspelledWord+'" to dictionary',click:()=>win.webContents.session.addWordToSpellCheckerDictionary(p.misspelledWord)});Menu.buildFromTemplate(items).popup({window:win})}
+  else win.webContents.send('ctx-normal',{x:p.x,y:p.y})});
  win.webContents.setWindowOpenHandler(({url})=>{shell.openExternal(url);return{action:'deny'}});win.loadFile('renderer/index.html')});
 app.on('window-all-closed',()=>app.quit());
 
@@ -79,7 +84,7 @@ ipcMain.handle('pinterest',async(e,url)=>{const w=new BrowserWindow({width:1100,
   for(;;){if(w.isDestroyed())throw new Error('The Pinterest window was closed before collecting');await inject();
    if(await w.webContents.executeJavaScript('!!window.__lucidGo').catch(()=>false))break;await new Promise(r=>setTimeout(r,700))}
   const COLLECT=`(async()=>{const s=new Set();let same=0,last=0;for(let i=0;i<80&&same<4&&s.size<300;i++){document.querySelectorAll('a[href*="/pin/"] img').forEach(im=>{const u=im.currentSrc||im.src;if(/i\\.pinimg\\.com/.test(u)&&!/\\/(30x30|60x60|75x75)/.test(u))s.add(u.replace(/\\/\\d+x(\\d+)?(_RS)?\\//,'/736x/'))});window.scrollBy(0,1200);await new Promise(r=>setTimeout(r,900));same=s.size==last?same+1:0;last=s.size}return[...s]})()`;
-  const secScan=`(()=>{const p=location.pathname.split('/').filter(Boolean);if(p.length!=2)return{board:decodeURIComponent(p[p.length-1]||'Pinterest').replace(/-/g,' '),secs:[]};const out=new Map();document.querySelectorAll('a[href]').forEach(a=>{let h;try{h=new URL(a.href,location.href)}catch(e){return}if(h.hostname!=location.hostname)return;const q=h.pathname.split('/').filter(Boolean);if(q.length==3&&q[0]==p[0]&&q[1]==p[1]&&!/^(pins|_created|_saved|more_ideas|activity)$/.test(q[2])&&!out.has(h.pathname))out.set(h.pathname,{url:h.href,name:((a.innerText||'').trim().split('\\n')[0].replace(/\\s*\\d+\\s*pins?$/i,'').trim())||decodeURIComponent(q[2]).replace(/-/g,' ')})});return{board:decodeURIComponent(p[1]).replace(/-/g,' '),secs:[...out.values()].slice(0,30)}})()`;
+  const secScan=`(()=>{const p=location.pathname.split('/').filter(Boolean);if(p.length!=2)return{board:decodeURIComponent(p[p.length-1]||'Pinterest').replace(/-/g,' '),secs:[]};const out=new Map();document.querySelectorAll('a[href]').forEach(a=>{let h;try{h=new URL(a.href,location.href)}catch(e){return}if(h.hostname!=location.hostname)return;const q=h.pathname.split('/').filter(Boolean);if(q.length==3&&q[0]==p[0]&&q[1]==p[1]&&!/^(pins|_created|_saved|more_ideas|activity)$/.test(q[2])&&!out.has(h.pathname))out.set(h.pathname,{url:h.href,name:(()=>{const bad=/^(see pin|see all|see more|view|more|pins?|\\d+.*)$/i;const c=[a.getAttribute('aria-label'),a.title,...(a.innerText||'').split('\\n')].map(x=>(x||'').replace(/\\s*\\d+\\s*pins?$/i,'').trim()).filter(x=>x&&!bad.test(x));return c[0]||decodeURIComponent(q[2]).replace(/-/g,' ')})()})});return{board:decodeURIComponent(p[1]).replace(/-/g,' '),secs:[...out.values()].slice(0,30)}})()`;
   const info=await w.webContents.executeJavaScript(secScan).catch(()=>({board:'Pinterest',secs:[]}));
   const grab=async urls=>{const out=[];for(const u of urls){try{const r=await w.webContents.session.fetch(u);out.push('data:'+(r.headers.get('content-type')||'image/jpeg')+';base64,'+Buffer.from(await r.arrayBuffer()).toString('base64'))}catch(x){}}return out};
   const groups=[{name:info.board,imgs:await grab(await w.webContents.executeJavaScript(COLLECT))}];

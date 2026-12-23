@@ -83,7 +83,7 @@
  #spop .tl{display:flex;flex-wrap:wrap;gap:8px}
  html body #spop .tile{width:62px;height:46px;min-height:0;padding:4px;display:block!important;border-radius:8px;border:1px solid var(--line);background:transparent}
  html body #spop .tile .mini{display:grid;gap:3px;width:100%;height:100%}
- html body #spop .tile i{display:block;min-width:0;min-height:0;background:var(--mut,#8a93a0);opacity:.55;border-radius:3px}
+ html body #spop .tile i:hover{background:var(--acc);opacity:1}html body #spop .tile i{display:block;min-width:0;min-height:0;background:var(--mut,#8a93a0);opacity:.55;border-radius:3px}
  #spop .tile:hover{border-color:var(--acc)}#spop .tile.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}html body #spop .tile.on i,html body #spop .tile:hover i{background:var(--acc);opacity:.85}
  #spop .off{margin-top:10px;width:100%}`;
  document.head.append(css);
@@ -242,5 +242,17 @@
    document.body.classList.add('split');render();setActive(Math.min(SP.active||0,SP.ids.length-1))}
   else{SP.on=false;store()}}
  else if(SP.on){SP.on=false;store()}
- window.splitView={on,off,state:()=>SP,assign};
+ /* right-click a board > Split view: every layout, click a slot to put that board there */
+ function place(id,layout,slot){if(!SP.on||SP.layout!=layout)on(layout);assign(slot,id)}
+ function placePop(id,x,y){
+  const old=$('#spop');if(old)old.remove();
+  const p=document.createElement('div');p.id='spop';p.style.width='330px';
+  const t=document.createElement('h4');t.textContent='Choose a spot for this board';p.append(t);
+  ORDER.forEach(([h,ks])=>{const e=document.createElement('h4');e.textContent=h;p.append(e);const tl=document.createElement('div');tl.className='tl';p.append(tl);
+   ks.forEach(k=>{const l=LAY[k],g=grid(k),b=document.createElement('div');b.className='tile pl';b.title=l.t;b.style.cssText='width:70px;height:52px;padding:4px';
+    const mn=document.createElement('div');mn.className='mini';mn.style.gridTemplateColumns='repeat('+g[0].length+',1fr)';mn.style.gridTemplateRows='repeat('+g.length+',1fr)';mn.style.gridTemplateAreas=g.map(r=>'"'+r.join(' ')+'"').join(' ');
+    for(let i=0;i<l.n;i++){const c=document.createElement('i');c.style.gridArea='abcd'[i];c.style.cursor='pointer';c.dataset.slot=i;c.title=l.t+': spot '+(i+1);c.onclick=ev=>{ev.stopPropagation();place(id,k,i);p.remove()};mn.append(c)}b.append(mn);tl.append(b)})});
+  document.body.append(p);p.style.top=Math.max(8,Math.min(innerHeight-p.offsetHeight-8,y))+'px';p.style.left=Math.max(8,Math.min(innerWidth-340,x))+'px';
+  setTimeout(()=>{const away=e=>{if(!p.contains(e.target)){p.remove();document.removeEventListener('pointerdown',away,true)}};document.addEventListener('pointerdown',away,true)},0)}
+ window.splitView={on,off,state:()=>SP,assign,place,placePop};
 })();

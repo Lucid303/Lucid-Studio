@@ -1,4 +1,4 @@
-LUCID STUDIO v1.18.1
+LUCID STUDIO v1.21.0
 
 GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
 1. Make a new GitHub repository (private is fine).
@@ -7,8 +7,28 @@ GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
    if it is missing, click Add file > Create new file, type  .github/workflows/build.yml
    as the name, and paste in the text of build-workflow-copy.yml.
 4. Open the Actions tab. The build starts by itself (or click Build Lucid Studio > Run workflow).
-5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.18.1.exe).
+5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.21.0.exe).
 Every time you upload a new version, GitHub rebuilds it.
+
+WHAT'S NEW IN 1.21.0
+- Ctrl+V pastes cards where they were copied from; Ctrl+Shift+V pastes at the mouse. Ctrl+D duplicates in place; Ctrl+Shift+D duplicates at the mouse.
+- To-do lists are one editable area like a Google Doc: select and copy several lines, paste several lines at once.
+- Right-clicking a misspelled word shows spelling suggestions (desktop app); anywhere else still opens the card menu.
+- Phone view and Shrink stored images are removed.
+
+WHAT'S NEW IN 1.20.0
+- Popups (names, confirmations, messages) are now windows inside the app, not separate OS windows. Delete buttons and text are red.
+- Connectors work like draw.io: spawn one from the + menu or the arrows around a selected card, drag its blue ends onto the x connection points, rounded elbow corners, a floating toolbar (line type, dash, arrowheads, corners, color, text, more).
+- Text style (font, size, color, bold, italic, underline, alignment) for every card; rectangles can be square or rounded.
+- Right-click a board > Split view: choose any layout and the spot for that board.
+- Folder is in the + menu. Row replaces Swim lane. Delete is always last in menus. Rotate 90 and board layers are gone (floor plans keep floors).
+- Settings: fixed layout, color profiles inside Appearance, Other tools inside Backup, no instruction text; entry types and tags are edited from an entry.
+- 2D planner drag-select takes walls and furniture it touches; 3D F also scrolls the Explorer; sent-to-back cards stay back; Pinterest boards keep their real names; to-do items wrap.
+
+WHAT'S NEW IN 1.19.0
+- Icon toolbars for the floor plan and the 3D build (hover for the name; Ctrl+1-4 tools, Ctrl+Alt+G/I/N/U union, intersect, negate, separate, Ctrl+L lock, Ctrl+X cut).
+- 3D camera: hold right mouse and drag to look around, W A S D Q E to fly, middle mouse to pan, scroll to zoom, F to focus.
+- New Corner wedge part; Properties has collapsible Data / Transform / Appearance / Behavior sections.
 
 WHAT'S NEW IN 1.18.0
 - Split views: click Split in the top bar and pick a layout (2, 3 or 4 panes, e.g. three columns, two on top + one strip below, one strip on top + two below). Every pane can show any board, plan, world or 3D build. Drag the dividers to resize, pick the board from each pane's list or drag one from the Library.
@@ -40,7 +60,7 @@ UPDATE CHECK (v1.15.1)
 The GitHub build now also publishes a Release (tag v<version>) with the exe attached. In the app, click More > Check for updates / set update repository, type your GitHub repo as owner/name (it must be public to be checked), and the app will show an "Update available" button when a newer release exists.
 
 3D BUILD TAB (v1.15.1)
-+ > 3D build makes a Roblox Studio style tab: add Block, Ball, Cylinder, Wedge and Cone parts; Move, Scale and Rotate tools with handles; Explorer and Properties panels; materials, colours, transparency; Group; Union, Negate, Intersect; snapping; undo and redo; export OBJ, STL or a picture. Floor plan > Link to ... fills the tab from a floor plan and keeps it in sync. It uses three.js (MIT licence, in renderer/vendor). There is no scripting.
++ > 3D build makes a Roblox Studio style tab: add Block, Ball, Cylinder, Wedge and Cone parts; Move, Scale and Rotate tools with handles; Explorer and Properties panels; materials, colors, transparency; Group; Union, Negate, Intersect; snapping; undo and redo; export OBJ, STL or a picture. Floor plan > Link to ... fills the tab from a floor plan and keeps it in sync. It uses three.js (MIT licence, in renderer/vendor). There is no scripting.
 
 LAYOUT (v1.16.0)
 Top bar: search (Ctrl+Shift+F), a red "No backup" pill only when no backup drive is connected, and Settings.

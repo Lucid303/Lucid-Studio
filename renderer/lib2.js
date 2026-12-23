@@ -1,4 +1,4 @@
-/* Lucid Studio v1.18.0 - Library folders, board icons (colour or image), floating zoom controls,
+/* Lucid Studio v1.18.0 - Library folders, board icons (color or image), floating zoom controls,
    working filter chips, edge arrows that no longer cover buttons, and tooltips that always show. */
 (function(){
  if(/[?&]pane=/.test(location.search))return;
@@ -67,18 +67,18 @@
  document.addEventListener('dragstart',e=>{const b=e.target.closest&&e.target.closest('#tabs button');if(!b)return;const bd=S.boards[+b.dataset.i];dragB=bd?bd.id:null;try{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',bd?bd.name||'':'')}catch(x){}},true);
  document.addEventListener('dragend',()=>{dragB=null;document.querySelectorAll('#tabs .over,#tabs.over0').forEach(x=>x.classList.remove('over','over0'))},true);
  function moveTo(id,fid){const b=S.boards.find(x=>x.id==id);if(!b)return;if(fid)b.fid=fid;else delete b.fid;b.mt=Date.now();if(fid){const f=folders().find(x=>x.id==fid);if(f)f.open=true}save();tabs()}
- function newFolder(then){const n=prompt('Folder name (for example the name of a project)','New project');if(!n)return;const f={id:uid(),name:n,open:true};folders().push(f);save();tabs();if(then)then(f)}
+ window.newFolder=newFolder;async function newFolder(then){const n=(await askText('Folder name (for example the name of a project)','New project'));if(!n)return;const f={id:uid(),name:n,open:true};folders().push(f);save();tabs();if(then)then(f)}
  function pickImage(cb){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d'),s=Math.min(im.width,im.height);g.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,96,96);cb(c.toDataURL('image/jpeg',.85))};im.src=r.result};r.readAsDataURL(f)};i.click()}
- function pickColour(init,cb){if(typeof colorDialog=='function')colorDialog(init||'#4f6bd8',cb);else{const i=document.createElement('input');i.type='color';i.value=init||'#4f6bd8';i.onchange=()=>cb(i.value);i.click()}}
+ function pickColor(init,cb){if(typeof colorDialog=='function')colorDialog(init||'#4f6bd8',cb);else{const i=document.createElement('input');i.type='color';i.value=init||'#4f6bd8';i.onchange=()=>cb(i.value);i.click()}}
  const touch=b=>{b.mt=Date.now()};
 
  function folderMenu(e,f){e.preventDefault();e.stopPropagation();showMenu(e.clientX,e.clientY,[
-  {t:'Rename',f:()=>{const n=prompt('Rename folder',f.name);if(n){f.name=n;save();tabs()}}},
-  {t:'Change colour...',f:()=>pickColour(f.c,c=>{f.c=c;delete f.img;save();tabs()})},
+  {t:'Rename',f:async ()=>{const n=(await askText('Rename folder',f.name));if(n){f.name=n;save();tabs()}}},
+  {t:'Change color...',f:()=>pickColor(f.c,c=>{f.c=c;delete f.img;save();tabs()})},
   {t:'Use an image...',f:()=>pickImage(d=>{f.img=d;save();tabs()})},
   ...((f.c||f.img)?[{t:'Reset look',f:()=>{delete f.c;delete f.img;save();tabs()}}]:[]),
   {t:'New board in this folder',f:()=>{window.__nf=f.id;try{addTab('board')}finally{window.__nf=null}}},
-  {sep:1},{t:'Delete folder (boards are kept)',f:()=>{if(!confirm('Delete the folder "'+f.name+'"? Its boards stay in the Library.'))return;S.boards.forEach(b=>{if(b.fid==f.id){delete b.fid;touch(b)}});S.folders=folders().filter(x=>x.id!=f.id);save();tabs()}}])}
+  {sep:1},{t:'Delete folder (boards are kept)',f:async ()=>{if(!(await askYes('Delete the folder "'+f.name+'"? Its boards stay in the Library.')))return;S.boards.forEach(b=>{if(b.fid==f.id){delete b.fid;touch(b)}});S.folders=folders().filter(x=>x.id!=f.id);save();tabs()}}])}
 
  function lib(){const t=$('#tabs');if(!t)return;
   const bs=[...t.querySelectorAll(':scope>button')];bs.forEach((e,i)=>{e.dataset.i=i;e.draggable=true;e.classList.remove('inf')});
@@ -111,17 +111,18 @@
  const _add=window.addTab;window.addTab=function(){const fid=window.__nf||(B()&&B().fid);const r=_add.apply(this,arguments);if(fid&&B()){B().fid=fid;touch(B());save();tabs()}return r};
 
  /* extra items in the board right-click menu */
+ addEventListener('contextmenu',e=>{window.__cx=e.clientX;window.__cy=e.clientY},true);
  const _tm=window.tabMenu;window.tabMenu=function(e,i){window.__tmi=i;try{return _tm.apply(this,arguments)}finally{window.__tmi=null}};
  const _sm=window.showMenu;window.showMenu=function(x,y,items,up){
   if(window.__tmi!=null){const b=S.boards[window.__tmi];window.__tmi=null;if(b){const F=folders();
-   const add=[{t:'Move to folder',sub:[...F.map(f=>({t:(b.fid==f.id?'\u2713 ':'')+f.name,f:()=>moveTo(b.id,f.id)})),...(F.length?[{sep:1}]:[]),{t:'New folder...',f:()=>newFolder(f=>moveTo(b.id,f.id))},...(b.fid?[{t:'Remove from folder',f:()=>moveTo(b.id,null)}]:[])]},
-    {t:'Change icon colour...',f:()=>pickColour(b.icon&&b.icon.c,c=>{b.icon={c};touch(b);save();tabs()})},
+   const add=[{t:'Split view...',f:()=>window.splitView&&splitView.placePop(b.id,window.__cx||200,window.__cy||200)},{t:'Move to folder',sub:[...F.map(f=>({t:(b.fid==f.id?'\u2713 ':'')+f.name,f:()=>moveTo(b.id,f.id)})),...(F.length?[{sep:1}]:[]),{t:'New folder...',f:()=>newFolder(f=>moveTo(b.id,f.id))},...(b.fid?[{t:'Remove from folder',f:()=>moveTo(b.id,null)}]:[])]},
+    {t:'Change icon color...',f:()=>pickColor(b.icon&&b.icon.c,c=>{b.icon={c};touch(b);save();tabs()})},
     {t:'Use an image as icon...',f:()=>pickImage(d=>{b.icon={img:d};touch(b);save();tabs()})},
     ...(b.icon?[{t:'Reset icon',f:()=>{delete b.icon;touch(b);save();tabs()}}]:[]),{sep:1}];
    items=items.slice();items.splice(Math.max(0,items.length-2),0,...add)}}
   return _sm.call(this,x,y,items,up)};
 
- /* New folder button next to the + at the bottom of the Library */
- const bot=$('#sidebot');if(bot){const nb=document.createElement('button');nb.id='fnew';nb.title='New folder (a project with its boards inside)';nb.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h4l2 2.5h7A2.5 2.5 0 0 1 21 9v8.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><path d="M12 10.5v5M9.5 13h5"/></svg>';nb.onclick=()=>newFolder();const nt=$('#newtab');nt?nt.after(nb):bot.prepend(nb)}
+
+ 
  try{tabs();tools()}catch(e){console.error(e)}
 })();

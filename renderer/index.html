@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>if(/[?&]pane=/.test(location.search)){document.documentElement.classList.add("pane");try{const si=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==="studio-v1")return;return si.apply(this,arguments)}}catch(e){}}</script><style>html.pane header,html.pane #side,html.pane #legacy{display:none!important}html.pane #wrap{display:block!important}html.pane #col{width:100%!important;height:100%!important}html.pane #tools{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden}html.pane #tools>*{flex:none}</style>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>if(/[?&]pane=/.test(location.search)){document.documentElement.classList.add("pane");try{const si=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==="studio-v1")return;return si.apply(this,arguments)}}catch(e){}}</script><style>html.pane header,html.pane #side,html.pane #legacy{display:none!important}html.pane #wrap{display:block!important}html.pane #col{width:100%!important;height:100%!important}html.pane #tools{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}html.pane #tools::-webkit-scrollbar{display:none;height:0}html.pane #tools>*{flex:none}</style>
 <title>Lucid Studio</title>
 <style>
 :root{--ink:#17202b;--mut:#5b6673;--line:#c9d0d6;--acc:#1f4fd8;--paper:#f3f1ec}
@@ -33,7 +33,7 @@ main{flex:1;min-height:0;position:relative}
 <div id="wrap"><aside id="side"><nav id="tabs"></nav><button id="newtab" title="New board or floor plan">+</button></aside><div id="col"><div id="tools"></div><main id="main"></main></div></div>
 <input type="file" id="fi" accept="image/*" multiple hidden><input type="file" id="fj" accept=".json" hidden>
 <script>
-/* theme colours for anything drawn on a canvas or in SVG, read from the active colour profile */
+/* theme colors for anything drawn on a canvas or in SVG, read from the active color profile */
 (function(){let c=null;const rd=()=>{const cs=getComputedStyle(document.documentElement),g=(k,d)=>(cs.getPropertyValue(k)||'').trim()||d;return{ink:g('--ink','#17202b'),mut:g('--mut','#5b6673'),acc:g('--acc','#1f4fd8'),plan:g("--paper","#f3f1ec"),paper:g('--paper','#f3f1ec'),card:g('--card','#ffffff'),line:g('--line','#c9d0d6'),danger:g('--danger','#e5533d'),ok:g('--ok','#3aa76d')}};
 window.TC=()=>c||(c=rd());window.TC.rgb=col=>{const k=document.createElement('canvas');k.width=k.height=1;const x=k.getContext('2d');x.fillStyle=col;x.fillRect(0,0,1,1);const d=x.getImageData(0,0,1,1).data;return[d[0]/255,d[1]/255,d[2]/255]};window.TC.mix=(a,b,p)=>'color-mix(in srgb,'+a+' '+p+'%,'+b+')';window.TC.reset=()=>{c=null}})();
 </script>
@@ -58,11 +58,11 @@ async function backup(){if(window.api)return api.backup(JSON.stringify(S)).then(
 $('#drv').onclick=async()=>{if(window.api){if(await api.pickDir())backup();return}if(!window.showDirectoryPicker)return alert('Drive backup needs Chrome or Edge.');
  try{if(pend&&await pend.requestPermission({mode:'readwrite'})=='granted'){dir=pend;pend=null}else{dir=await showDirectoryPicker({mode:'readwrite'});pend=null;await idb('put',dir)}
  $('#drv').textContent='Backup drive';lastStamp=0;backup()}catch(e){}};
-$('#rest').onclick=async()=>{if(window.api){const t=await api.restore();if(!t)alert('No backup found. Click Backup drive and choose the folder first.');else if(confirm('Replace everything in the app with the copy on the drive?')){S=JSON.parse(t);S.cur=0;save();show()}return}if(!dir)return alert('Connect the backup drive first.');try{const f=await(await dir.getFileHandle('studio-latest.json')).getFile();
- if(confirm('Replace everything in this app with the copy on the drive?')){S=JSON.parse(await f.text());S.cur=0;save();show()}}catch(e){alert('No studio-latest.json found in that folder.')}};
+$('#rest').onclick=async()=>{if(window.api){const t=await api.restore();if(!t)alert('No backup found. Click Backup drive and choose the folder first.');else if((await askYes('Replace everything in the app with the copy on the drive?'))){S=JSON.parse(t);S.cur=0;save();show()}return}if(!dir)return alert('Connect the backup drive first.');try{const f=await(await dir.getFileHandle('studio-latest.json')).getFile();
+ if((await askYes('Replace everything in this app with the copy on the drive?'))){S=JSON.parse(await f.text());S.cur=0;save();show()}}catch(e){alert('No studio-latest.json found in that folder.')}};
 $('#exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='studio-export.json';a.click()};
 $('#imp').onclick=()=>$('#fj').click();
-$('#fj').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d.boards)throw 0;if(confirm('Replace everything with this file?')){S=d;S.cur=0;save();show()}}catch(x){alert('That file is not a Studio export.')}e.target.value=''};
+$('#fj').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d.boards)throw 0;if((await askYes('Replace everything with this file?'))){S=d;S.cur=0;save();show()}}catch(x){alert('That file is not a Studio export.')}e.target.value=''};
 (async()=>{if(window.api){const r=await api.dirStatus();stat(r?'Backup folder: '+r:'No backup drive set',!r);if(r)backup();return}if(!window.showDirectoryPicker){stat('Drive backup needs Chrome or Edge',1);return}
  const h=await idb('get').catch(()=>0);if(!h){stat('No backup drive set',1);return}
  if(await h.queryPermission({mode:'readwrite'})=='granted'){dir=h;stat('Drive connected');backup()}else{pend=h;$('#drv').textContent='Reconnect drive';stat('Reconnect backup drive',1)}})();
@@ -70,7 +70,7 @@ $('#fj').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=J
 /* ---------- shell ---------- */
 function show(){tabs();tools();B().type=='plan'?showPlan():B().type=='world'?showWorld():showBoard()}
 function tabs(){const t=$('#tabs');t.innerHTML='';S.boards.forEach((b,i)=>{const e=document.createElement('button');e.innerHTML=esc(b.name)+'<small style="color:var(--mut);margin-left:6px">'+({plan:'plan',world:'world',build:'3d'}[b.type]||'board')+'</small>';e.className=i==S.cur?'on':'';e.style.paddingLeft=(10+bdepth(b)*16)+'px';
- e.onclick=()=>{S.cur=i;hist=[];save();show()};e.ondblclick=()=>{const n=prompt('Rename',b.name);if(n){b.name=n;save();tabs()}};e.oncontextmenu=ev=>tabMenu(ev,i);
+ e.onclick=()=>{S.cur=i;hist=[];save();show()};e.ondblclick=async ()=>{const n=(await askText('Rename',b.name));if(n){b.name=n;save();tabs()}};e.oncontextmenu=ev=>tabMenu(ev,i);
  e.draggable=true;e.ondragstart=ev=>{ev.dataTransfer.setData('text/plain','tab:'+i);ev.dataTransfer.effectAllowed='move'};
  e.ondragover=ev=>{if(ev.dataTransfer.types.includes('text/plain')){ev.preventDefault();e.style.boxShadow='0 -2px 0 var(--acc) inset'}};e.ondragleave=()=>{e.style.boxShadow=''};
  e.ondrop=ev=>{ev.preventDefault();e.style.boxShadow='';const f=ev.dataTransfer.getData('text/plain');if(f.slice(0,4)!='tab:')return;const from=+f.slice(4),cur=B().id;if(from==i)return;const[mv]=S.boards.splice(from,1);S.boards.splice(i,0,mv);S.cur=S.boards.findIndex(b=>b.id==cur);save();tabs()};t.append(e)})}
@@ -92,7 +92,7 @@ function addImg(f,x,y,dp){const r=new FileReader();r.onload=()=>{const im=new Im
  const w=260,h=Math.round(w*im.height/im.width)+20;const n=newItem('img',{src:c.toDataURL('image/jpeg',.85),x,y,w,h,ar:im.height/im.width});if(dp){dropIntoColumns([n]);save()}};im.src=r.result};r.readAsDataURL(f)}
 $('#fi').onchange=e=>{const v=$('#view');[...e.target.files].forEach((f,i)=>addImg(f,v.scrollLeft/bz+80+i*30,v.scrollTop/bz+60+i*30));e.target.value=''};
 addEventListener('paste',e=>{if(B().type!='board')return;const v=$('#view');[...(e.clipboardData||{}).files||[]].filter(f=>f.type.startsWith('image/')).forEach((f,i)=>addImg(f,v.scrollLeft/bz+80+i*30,v.scrollTop/bz+60+i*30))});
-function mk(it){const d=document.createElement('div');d.className='it '+it.t;d.dataset.id=it.id;d.style.cssText=`left:${it.x}px;top:${it.y}px;width:${it.w}px;height:${it.h}px`;if(it.t=='note')d.style.background=it.c;if(it.t!='col')d.style.zIndex=++Z;
+function mk(it){const d=document.createElement('div');d.className='it '+it.t;d.dataset.id=it.id;d.style.cssText=`left:${it.x}px;top:${it.y}px;width:${it.w}px;height:${it.h}px`;if(it.t=='note')d.style.background=it.c;if(it.t!='col'){if(it.zi>Z)Z=it.zi;d.style.zIndex=it.zi!=null?it.zi:++Z}
  const g=document.createElement('div');g.className='grip';g.title='Drag to move. Right-click for more.';d.append(g);if(it.gdoc)g.textContent='Synced with a Google Doc';
  if(it.t=='note'){const t=document.createElement('textarea');t.value=it.text;t.placeholder='Write something';t.oninput=()=>{it.text=t.value;save()};d.append(t)}
  if(it.t=='col'){const t=document.createElement('input');t.value=it.text;t.placeholder='Column title';t.oninput=()=>{it.text=t.value;save()};d.append(t)}
@@ -100,7 +100,7 @@ function mk(it){const d=document.createElement('div');d.className='it '+it.t;d.d
  if(it.t=='img'){const m=document.createElement('img');m.src=it.src;d.append(m)}
  mkExtra(it,d,g);
  g.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();if(panned){panned=false;return}ctxItem(it,d,e)};
- g.onpointerdown=e=>{if(e.target.tagName=='BUTTON'||e.button!=0)return;if(!msel.has(it)){clearSel();msel.add(it);d.classList.add('sel')}sel=it;if(it.t!='col')d.style.zIndex=++Z;
+ g.onpointerdown=e=>{if(e.target.tagName=='BUTTON'||e.button!=0)return;if(!msel.has(it)){clearSel();msel.add(it);d.classList.add('sel')}sel=it;
   g.setPointerCapture(e.pointerId);g.style.cursor='grabbing';const grp=dragSet().map(o=>({o,x0:o.x,y0:o.y,el:document.querySelector('.it[data-id="'+o.id+'"]')})).filter(m=>m.el),px=e.clientX/bz,py=e.clientY/bz;
   g.onpointermove=ev=>{let dx=ev.clientX/bz-px,dy=ev.clientY/bz-py;const ad=dragAdjust(grp,dx,dy,ev);dx=ad[0];dy=ad[1];grp.forEach(m=>{m.o.x=Math.max(0,Math.round(m.x0+dx));m.o.y=Math.max(0,Math.round(m.y0+dy));m.el.style.left=m.o.x+'px';m.el.style.top=m.o.y+'px'});drawLines()};
   g.onpointerup=()=>{g.onpointermove=null;g.style.cursor='';clearGuides();dropIntoColumns(grp.map(m=>m.o));save()}};
@@ -116,12 +116,12 @@ function snap(){hist.push(JSON.stringify({w:B().walls,l:B().labels,f:B().furn||[
 function undo(){if(B().type!='plan'||!hist.length)return;const h=JSON.parse(hist.pop());B().walls=h.w;B().labels=h.l;B().furn=h.f||[];B().polys=h.p||[];lvSync();save();draw()}
 function showPlan(){selS=null;$('#main').innerHTML='<div id="plan" class="'+pm+'"><canvas id="c2"></canvas><canvas id="c3"></canvas></div>';const c=$('#c2'),c3=$('#c3');glInit(c3);
  c.oncontextmenu=e=>e.preventDefault();
- c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);const w=wx(c,e);
+ c.onpointerdown=async e=>{c.setPointerCapture(e.pointerId);const w=wx(c,e);
   if(e.button!=0){drag={pan:1,x:e.clientX,y:e.clientY};return}
   if(tool=='sel'){selPick(w,e);return}
   if(tool=='imgmove'){const u=curUnder();if(u)drag={img:1,x0:w,ux:u.x,uy:u.y};return}if(tool=='imgcal'){imgCal(w);return}
   if(tool=='furn'){placeFurn(w,e);return}
-  if(tool=='label'){const t=prompt('Room name or note');if(t){snap();B().labels.push({x:sn(w[0]),y:sn(w[1]),t});save();draw()}return}
+  if(tool=='label'){const t=(await askText('Room name or note'));if(t){snap();B().labels.push({x:sn(w[0]),y:sn(w[1]),t});save();draw()}return}
   if(tool=='erase'){const p=B(),near=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy||1,k=Math.max(0,Math.min(1,((w[0]-a[0])*dx+(w[1]-a[1])*dy)/L));return Math.hypot(w[0]-a[0]-k*dx,w[1]-a[1]-k*dy)};
    const i=p.walls.findIndex(q=>near(q.a,q.b)<.3);snap();if(i>=0){p.walls.splice(i,1)}else if(eraseFurn(w)||erasePoly(w)){}else{const j=p.labels.findIndex(l=>Math.hypot(l.x-w[0],l.y-w[1])<.6);if(j>=0)p.labels.splice(j,1)}save();draw();return}
   drag={a:[sn(w[0]),sn(w[1])]};drag.b=drag.a};
@@ -169,4 +169,4 @@ function d3(){const c=$('#c3');if(!c||c.offsetParent===null)return;fit(c);const 
  F.forEach(q=>{const br=.62+.38*Math.max(0,(q.n[0]*L[0]+q.n[1]*L[1]-q.n[2]*L[2])/ln);g.fillStyle=`rgba(${q.col.map(v=>Math.round(v*br)).join(',')},${q.al})`;g.strokeStyle='rgba(23,32,43,.35)';g.lineWidth=1;g.beginPath();q.q.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fill();g.stroke()})}
 show();
 </script>
-<script src="ui2.js"></script><script src="v113.js"></script><script src="gui.js"></script><script src="plan3.js"></script><script src="media2.js"></script><script src="furn2.js"></script><script src="plan3d.js"></script><script src="v115.js"></script><script src="v116.js"></script><script src="build3d.js"></script><script src="layout.js"></script><script src="sync2.js"></script><script src="split.js"></script><script src="lib2.js"></script></body></html>
+<script src="ui2.js"></script><script src="v113.js"></script><script src="gui.js"></script><script src="plan3.js"></script><script src="media2.js"></script><script src="furn2.js"></script><script src="plan3d.js"></script><script src="v115.js"></script><script src="v116.js"></script><script src="icons.js"></script><script src="build3d.js"></script><script src="layout.js"></script><script src="sync2.js"></script><script src="split.js"></script><script src="lib2.js"></script><script src="ribbon.js"></script><script src="dlg.js"></script><script src="styles.js"></script><script src="conn.js"></script></body></html>
