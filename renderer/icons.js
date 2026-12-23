@@ -27,6 +27,7 @@
   snap:'<path d="M4 4h16v16H4zM4 12h16M12 4v16"/>',
   view:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   house:'<path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6"/>',
+  human:'<circle cx="12" cy="5" r="2.6"/><path d="M8 21v-7l-1.5-4.5a2 2 0 0 1 2-2.6h7a2 2 0 0 1 2 2.6L16 14v7M12 13v8"/>',
   ruler:'<path d="M3 15.5 15.5 3 21 8.5 8.5 21z"/><path d="M7 14l2 2M10 11l1.5 1.5M13 8l2 2"/>',
   export:'<path d="M12 3v12M7 8l5-5 5 5M4 17v3h16v-3"/>',
   import:'<path d="M12 15V3M7 10l5 5 5-5M4 17v3h16v-3"/>',
