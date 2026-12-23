@@ -18,7 +18,17 @@ ipcMain.handle('backup',(e,txt)=>{try{fs.writeFileSync(path.join(app.getPath('us
    const old=fs.readdirSync(d).filter(f=>f.startsWith('studio-backup-')).sort();while(old.length>30)fs.unlinkSync(path.join(d,old.shift()))}
   return{ok:true,path:d}}catch(x){return{ok:false}}});
 /* updates: looks at the newest GitHub release of the repo you set (the build workflow publishes one each time) */
-ipcMain.handle('checkUpdate',async()=>{const repo=cfg().repo;if(!repo)return{repo:null,cur:app.getVersion()};try{const r=await fetch('https://api.github.com/repos/'+repo+'/releases/latest',{headers:{'User-Agent':'Lucid-Studio','Accept':'application/vnd.github+json'}});if(!r.ok)return{repo,cur:app.getVersion(),error:'GitHub answered '+r.status+' (is the repository name right, and is it public?)'};const j=await r.json();return{repo,cur:app.getVersion(),tag:String(j.tag_name||'').replace(/^v/,''),url:j.html_url}}catch(e){return{repo,cur:app.getVersion(),error:'Could not reach GitHub: '+e.message}}});
+async function diag(repo,st){
+ if(st!==404)return 'GitHub answered '+st+(st==403?' (rate limit, try again in a few minutes)':'');
+ try{const h={'User-Agent':'Lucid-Studio','Accept':'application/vnd.github+json'};
+  const r=await fetch('https://api.github.com/repos/'+repo,{headers:h});
+  if(r.status==404)return 'GitHub cannot see the repository "'+repo+'". Either the name is spelled differently, or it is PRIVATE (the app cannot read private repositories). Fix: on GitHub open the repository > Settings > scroll to Danger Zone > Change visibility > Make public.';
+  if(r.ok){const t=await fetch('https://api.github.com/repos/'+repo+'/releases?per_page=5',{headers:h});const l=t.ok?await t.json():[];
+   if(!l.length)return 'The repository is public but has no Release yet. Open its Actions tab: the "Build Lucid Studio" run must finish with a green tick (it creates the Release with the exe). If it is red, open it and send me the error.';
+   return 'Repository found, but its newest release is a draft or pre-release ('+(l[0].tag_name||'?')+'). Publish it as a normal release.'}
+ }catch(e){}
+ return 'GitHub answered 404 (repository not found, private, or no Release published yet).'}
+ipcMain.handle('checkUpdate',async()=>{const repo=cfg().repo;if(!repo)return{repo:null,cur:app.getVersion()};try{const r=await fetch('https://api.github.com/repos/'+repo+'/releases/latest',{headers:{'User-Agent':'Lucid-Studio','Accept':'application/vnd.github+json'}});if(!r.ok)return{repo,cur:app.getVersion(),error:await diag(repo,r.status)};const j=await r.json();return{repo,cur:app.getVersion(),tag:String(j.tag_name||'').replace(/^v/,''),url:j.html_url}}catch(e){return{repo,cur:app.getVersion(),error:'Could not reach GitHub: '+e.message}}});
 
 /* one-click update: download the new exe from the newest GitHub Release, then a tiny helper script swaps it in and restarts the app (portable exe only) */
 ipcMain.handle('installUpdate',async()=>{
@@ -27,7 +37,7 @@ ipcMain.handle('installUpdate',async()=>{
  if(!repo)return fail('No update repository set (Settings > Updates).');
  try{
   const r=await fetch('https://api.github.com/repos/'+repo+'/releases/latest',{headers:{'User-Agent':'Lucid-Studio','Accept':'application/vnd.github+json'}});
-  if(!r.ok)return fail('GitHub answered '+r.status);
+  if(!r.ok)return fail(await diag(repo,r.status));
   const j=await r.json(),tag=String(j.tag_name||'').replace(/^v/,'');
   if(!/^[\w.-]+$/.test(tag))return fail('Unexpected version name in the release.');
   const a=(j.assets||[]).find(x=>/^Lucid-Studio-v[\w.-]+\.exe$/.test(x.name)&&String(x.browser_download_url).startsWith('https://github.com/'+repo+'/releases/download/'));
