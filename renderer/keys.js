@@ -14,7 +14,7 @@
   ['b.del','Delete selected cards','board','delete'],['b.undo','Undo','board','ctrl+z'],['b.redo','Redo','board','ctrl+y'],['b.desel','Deselect','board','escape'],
   ['b.open','Open the selected entry','board','enter'],['b.nl','Nudge selected cards left','board','arrowleft'],['b.nr','Nudge selected cards right','board','arrowright'],['b.nu','Nudge selected cards up','board','arrowup'],['b.nd','Nudge selected cards down','board','arrowdown'],
   ['w.del','Delete selected entries','world','delete'],
-  ['p.undo','Undo','plan','ctrl+z'],['p.del','Delete selected','plan','delete'],['p.desel','Deselect','plan','escape'],['p.rot','Rotate the furniture you are placing','plan','r'],
+  ['p.undo','Undo','plan','ctrl+z'],['p.del','Delete selected','plan','delete'],['p.desel','Deselect','plan','escape'],['p.rot','Rotate the furniture you are placing','plan','r'],['p.copy','Copy','plan','ctrl+c',{exec:'copy'}],['p.cut','Cut','plan','ctrl+x',{exec:'cut'}],['p.paste','Paste','plan','ctrl+v',{exec:'paste'}],
   ['d.undo','Undo','build','ctrl+z'],['d.redo','Redo','build','ctrl+y'],['d.dup','Duplicate','build','ctrl+d'],['d.copy','Copy','build','ctrl+c'],['d.cut','Cut','build','ctrl+x'],['d.paste','Paste','build','ctrl+v'],
   ['d.all','Select all parts','build','ctrl+a'],['d.group','Group into a model','build','ctrl+g'],['d.ungroup','Ungroup','build','ctrl+u'],['d.lock','Lock or unlock','build','ctrl+l'],
   ['d.union','Union','build','ctrl+alt+g'],['d.inter','Intersect','build','ctrl+alt+i'],['d.neg','Negate','build','ctrl+alt+n'],['d.sep','Separate','build','ctrl+alt+u'],
