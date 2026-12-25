@@ -10,6 +10,9 @@ GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
 5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.35.0.exe).
 Every time you upload a new version, GitHub rebuilds it.
 
+WHAT'S NEW IN 1.36.1
+- The + menu now has World.
+
 WHAT'S NEW IN 1.36.0
 - Small updates. package.json "lucidShell" says which Electron/builder generation this exe is. Each release also carries
   Lucid-Studio-code-v<ver>-s<shell>.bundle (about 1 MB). If the shell number matches, the Update button downloads only that,
