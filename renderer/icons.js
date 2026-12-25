@@ -49,7 +49,7 @@
   opacity:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M12 8v10" opacity=".5"/>',
   block:'<rect x="4" y="4" width="16" height="16" rx="2"/>',ball:'<circle cx="12" cy="12" r="8"/>',cyl:'<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/>',
   wedge:'<path d="M4 18h16V6zM4 18"/>',cwedge:'<path d="M5 19h14l-5-9zM5 19V5l9 5z"/>',cone:'<path d="M12 4L5 19h14zM5 19c0 1.5 3 2 7 2s7-.5 7-2"/>',
-  union3:'<circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/>',poly:'<path d="M12 3l8 6-3 11H7L4 9z"/>',model:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/>',eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',eyeoff:'<path d="M3 3l18 18M10.6 5.2A9.7 9.7 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.7A17 17 0 0 0 2 12s4 7 10 7a9.6 9.6 0 0 0 4.2-1"/>'};
+  union3:'<circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/>',poly:'<path d="M12 3l8 6-3 11H7L4 9z"/>',folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',model:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/>',eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',eyeoff:'<path d="M3 3l18 18M10.6 5.2A9.7 9.7 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.7A17 17 0 0 0 2 12s4 7 10 7a9.6 9.6 0 0 0 4.2-1"/>'};
  window.LI=(k,cls)=>'<svg class="li'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(P[k]||P.block)+'</svg>';
  window.LI.has=k=>!!P[k];
  const css=document.createElement('style');css.textContent=`
