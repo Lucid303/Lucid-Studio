@@ -1,11 +1,11 @@
 {
   "name": "lucid-studio",
-  "version": "1.35.0",
+  "version": "1.36.0",
   "description": "Lucid Studio",
-  "main": "main.js",
+  "main": "boot.js",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win portable && node copy-exe.js"
+    "dist": "electron-builder --win portable && node copy-exe.js && node make-bundle.js"
   },
   "devDependencies": {
     "electron": "^33.0.0",
@@ -15,9 +15,14 @@
     "appId": "local.lucidstudio.v2",
     "productName": "Lucid Studio",
     "files": [
+      "boot.js",
       "main.js",
       "preload.js",
       "docsync.js",
+      "lightinstall.js",
+      "connector-server.js",
+      "package.json",
+      "mcp/**",
       "build/icon.png",
       "build/icon.ico",
       "renderer/**"
@@ -27,5 +32,6 @@
       "artifactName": "Lucid-Studio-v${version}.exe",
       "icon": "build/icon.ico"
     }
-  }
+  },
+  "lucidShell": 1
 }

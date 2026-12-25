@@ -18,7 +18,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Lucid-Studio-exe
-          path: dist/Lucid-Studio*.exe
+          path: |
+            dist/Lucid-Studio*.exe
+            dist/Lucid-Studio-code-*.bundle
           if-no-files-found: error
       - name: Read version
         shell: bash
@@ -29,4 +31,6 @@ jobs:
         with:
           tag_name: v${{ env.VER }}
           name: Lucid Studio v${{ env.VER }}
-          files: dist/Lucid-Studio*.exe
+          files: |
+            dist/Lucid-Studio*.exe
+            dist/Lucid-Studio-code-*.bundle

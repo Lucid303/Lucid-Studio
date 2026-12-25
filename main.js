@@ -29,7 +29,7 @@ app.whenReady().then(()=>{try{uncleanStart=fs.existsSync(flagFile());fs.writeFil
  win.webContents.on('context-menu',(ev,p)=>{if(p.misspelledWord){const items=(p.dictionarySuggestions||[]).slice(0,6).map(s=>({label:s,click:()=>win.webContents.replaceMisspelling(s)}));
   if(!items.length)items.push({label:'No suggestions',enabled:false});items.push({type:'separator'},{label:'Add "'+p.misspelledWord+'" to dictionary',click:()=>win.webContents.session.addWordToSpellCheckerDictionary(p.misspelledWord)});Menu.buildFromTemplate(items).popup({window:win})}
   else win.webContents.send('ctx-normal',{x:p.x,y:p.y})});
- win.webContents.setWindowOpenHandler(({url})=>{shell.openExternal(url);return{action:'deny'}});win.loadFile('renderer/index.html')});
+ win.webContents.setWindowOpenHandler(({url})=>{shell.openExternal(url);return{action:'deny'}});win.loadFile(path.join(__dirname,'renderer','index.html'));win.webContents.once('did-finish-load',()=>{try{global.__lucidBooted&&global.__lucidBooted()}catch(e){}try{if(cfg().connector)connStart().catch(()=>{})}catch(e){}})});
 app.on('window-all-closed',()=>{try{fs.writeFileSync(path.join(app.getPath('userData'),'taskbar-icon-log.txt'),iconLog.join('\n'))}catch(e){}app.quit()});
 
 /* backup drive: every save goes to the chosen folder (latest + timestamped copies) */
@@ -58,6 +58,21 @@ ipcMain.handle('backup',(e,txt)=>{try{fs.writeFileSync(path.join(app.getPath('us
   if(n-lastStamp>120000){lastStamp=n;fs.writeFileSync(path.join(d,'studio-backup-'+new Date().toISOString().replace(/[:.]/g,'-').slice(0,19)+'.json'),txt);
    const old=fs.readdirSync(d).filter(f=>f.startsWith('studio-backup-')).sort();while(old.length>30)fs.unlinkSync(path.join(d,old.shift()))}
   return{ok:true,path:d}}catch(x){return{ok:false}}});
+/* ---------- Claude connector (off until you turn it on in Settings > Claude) ---------- */
+let conn=null,lastConnAct=0;
+async function connStart(){if(conn)return conn;const cs=require('./connector-server');
+ conn=await cs.start({dir:app.getPath('userData'),version:app.getVersion(),
+  call:(op,args)=>win.webContents.executeJavaScript('window.__connector('+JSON.stringify(op)+','+JSON.stringify(args)+')'),
+  canWrite:()=>cfg().connectorWrite!==false,beforeWrite:()=>autosave(lastTxt,true,'claude'),onActivity:()=>{lastConnAct=Date.now()}});return conn}
+function connStop(){try{conn&&conn.stop()}catch(e){}conn=null}
+const connInfo=()=>({on:!!conn,write:cfg().connectorWrite!==false,last:lastConnAct,dir:app.getPath('userData')});
+ipcMain.handle('connectorGet',()=>connInfo());
+ipcMain.handle('connectorSet',async(e,on)=>{setCfg({connector:!!on});try{if(on)await connStart();else connStop()}catch(x){setCfg({connector:false});connStop();return Object.assign(connInfo(),{error:String(x&&x.message||x)})}return connInfo()});
+ipcMain.handle('connectorWrite',(e,v)=>{setCfg({connectorWrite:!!v});return connInfo()});
+ipcMain.handle('connectorSaveExt',async()=>{const src=path.join(__dirname,'mcp','Lucid-Studio-Claude.mcpb');if(!fs.existsSync(src))return{error:'The extension file is missing from this build.'};
+ const r=await dialog.showSaveDialog(win,{title:'Save the Claude extension',defaultPath:path.join(app.getPath('downloads'),'Lucid-Studio-Claude.mcpb'),filters:[{name:'Claude extension',extensions:['mcpb']}]});if(r.canceled||!r.filePath)return null;
+ fs.writeFileSync(r.filePath,fs.readFileSync(src));try{shell.showItemInFolder(r.filePath)}catch(e){}return{path:r.filePath}});
+app.on('will-quit',()=>connStop());
 /* updates: looks at the newest GitHub release of the repo you set (the build workflow publishes one each time) */
 async function diag(repo,st){
  if(st!==404)return 'GitHub answered '+st+(st==403?' (rate limit, try again in a few minutes)':'');
@@ -69,11 +84,26 @@ async function diag(repo,st){
    return 'Repository found, but its newest release is a draft or pre-release ('+(l[0].tag_name||'?')+'). Publish it as a normal release.'}
  }catch(e){}
  return 'GitHub answered 404 (repository not found, private, or no Release published yet).'}
-ipcMain.handle('checkUpdate',async()=>{const repo=cfg().repo;if(!repo)return{repo:null,cur:app.getVersion()};try{const r=await fetch('https://api.github.com/repos/'+repo+'/releases/latest',{headers:{'User-Agent':'Lucid-Studio','Accept':'application/vnd.github+json'}});if(!r.ok)return{repo,cur:app.getVersion(),error:await diag(repo,r.status)};const j=await r.json();return{repo,cur:app.getVersion(),tag:String(j.tag_name||'').replace(/^v/,''),url:j.html_url}}catch(e){return{repo,cur:app.getVersion(),error:'Could not reach GitHub: '+e.message}}});
+ipcMain.handle('checkUpdate',async()=>{const repo=cfg().repo;if(!repo)return{repo:null,cur:app.getVersion()};try{const r=await fetch('https://api.github.com/repos/'+repo+'/releases/latest',{headers:{'User-Agent':'Lucid-Studio','Accept':'application/vnd.github+json'}});if(!r.ok)return{repo,cur:app.getVersion(),error:await diag(repo,r.status)};const j=await r.json();const lt=lightAsset(j);return{repo,cur:app.getVersion(),tag:String(j.tag_name||'').replace(/^v/,''),url:j.html_url,light:!!lt,size:lt?lt.size:0}}catch(e){return{repo,cur:app.getVersion(),error:'Could not reach GitHub: '+e.message}}});
 
 /* one-click update: download the new exe from the newest GitHub Release, then a tiny helper script swaps it in and restarts the app (portable exe only) */
+/* ---------- small updates: only the app code (about 1 MB) is downloaded, the exe stays ---------- */
+const SHELL=()=>global.__lucidShell||1,codeDir=()=>path.join(app.getPath('userData'),'code');
+function lightAsset(rel){try{const a=(rel.assets||[]).find(x=>{const m=/^Lucid-Studio-code-v[\w.]+-s(\d+)\.bundle$/.exec(x.name);return m&&+m[1]===SHELL()});return a&&String(a.browser_download_url).startsWith('https://github.com/')?a:null}catch(e){return null}}
+async function lightUpdate(rel,a,tag,restart){
+ const d=await fetch(a.browser_download_url,{headers:{'User-Agent':'Lucid-Studio'}});if(!d.ok)throw new Error('download failed ('+d.status+')');
+ const total=+d.headers.get('content-length')||a.size||0;let got=0,last=-1;const parts=[];
+ for await(const ch of d.body){parts.push(ch);got+=ch.length;const p=total?Math.floor(got/total*100):0;if(p!==last){last=p;try{win.webContents.send('updProgress',p)}catch(e){}}}
+ const buf=Buffer.concat(parts);if(total&&got<total)throw new Error('the download was incomplete');
+ require('./lightinstall').installBundle(buf,tag,SHELL(),codeDir());restart()}
+function restartApp(){const self=process.env.PORTABLE_EXECUTABLE_FILE;
+ if(process.platform==='win32'&&self){require('child_process').spawn('cmd.exe',['/c','timeout /t 3 /nobreak >nul & start "" "'+String(self).replace(/%/g,'%%')+'"'],{detached:true,stdio:'ignore',windowsHide:true}).unref();setTimeout(()=>app.quit(),400)}
+ else{app.relaunch();setTimeout(()=>app.exit(0),400)}}
 ipcMain.handle('installUpdate',async()=>{try{fs.unlinkSync(flagFile())}catch(e){}
  const repo=cfg().repo,self=process.env.PORTABLE_EXECUTABLE_FILE,fail=reason=>({ok:false,reason});
+ /* a small update when the release has one for this runtime */
+ try{if(repo){const r0=await fetch('https://api.github.com/repos/'+repo+'/releases/latest',{headers:{'User-Agent':'Lucid-Studio','Accept':'application/vnd.github+json'}});if(r0.ok){const rel=await r0.json(),a=lightAsset(rel),tag=String(rel.tag_name||'').replace(/^v/,'');
+   if(a&&/^[\w.-]+$/.test(tag)){try{await lightUpdate(rel,a,tag,restartApp);return{ok:true,tag,light:true}}catch(e){try{win.webContents.send('updProgress',0)}catch(x){}/* fall through to the full download */}}}}}catch(e){}
  if(process.platform!=='win32'||!self)return fail('Automatic update only works in the built exe. Opening the download page instead.');
  if(!repo)return fail('No update repository set (Settings > Updates).');
  try{

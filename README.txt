@@ -10,6 +10,14 @@ GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
 5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.35.0.exe).
 Every time you upload a new version, GitHub rebuilds it.
 
+WHAT'S NEW IN 1.36.0
+- Small updates. package.json "lucidShell" says which Electron/builder generation this exe is. Each release also carries
+  Lucid-Studio-code-v<ver>-s<shell>.bundle (about 1 MB). If the shell number matches, the Update button downloads only that,
+  checks it, and restarts. Raise lucidShell whenever boot.js, the Electron version or the builder config changes; then only the
+  full exe is offered. Only one code folder is ever kept (userData/code).
+- Claude connector. Settings > Claude turns on a local-only server (127.0.0.1, secret token). The extension file
+  mcp/Lucid-Studio-Claude.mcpb (rebuild with: node mcp/pack.js) installs into Claude Desktop with a double-click.
+
 WHAT'S NEW IN 1.35.0
 - 3D Build Explorer folders; imported 2D plans are sorted into folders.
 - Library search bar; right-click or double-click empty space opens the + menu.
