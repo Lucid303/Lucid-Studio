@@ -88,7 +88,7 @@ html body #wcbar #gear:hover{background:rgba(127,127,127,.18)!important}
  /* ---------- left panel (Library) ---------- */
  const lbar=document.createElement('div');lbar.className='pbar';lbar.innerHTML='<button class="pbtn" id="lbtn" title="Minimize the Library (Ctrl+B)"></button><span class="plab">Library</span>';
  const chips=document.createElement('div');chips.id='chips';
- const FL=[['all','All'],['board','Boards'],['plan','2D Build'],['build','3D Build']];
+ const FL=[['all','All'],['board','Boards'],['plan','2D Build'],['build','3D Build'],['world','World']];
  FL.forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.dataset.k=k;b.onclick=()=>{P.f=k;keep();window.tabs()};chips.append(b)});
  side.insertBefore(lbar,tabsEl);side.insertBefore(chips,tabsEl);
 
@@ -143,7 +143,7 @@ html body #wcbar #gear:hover{background:rgba(127,127,127,.18)!important}
  function decorate(){const bs=[...tabsEl.children];bs.forEach((e,i0)=>{const i=e.dataset.i!==undefined?+e.dataset.i:i0;const b=S.boards[i];if(!b||e.tagName!='BUTTON')return;
    const name=b.name||'Untitled';e.title=name;e.dataset.type=b.type||'board';
    e.innerHTML='<i class="th" style="'+thumb(b,i)+'"></i><span class="tt"><b>'+esc(name)+'</b><small>'+meta(b)+'</small></span>';
-   e.hidden=!(P.f=='all'||P.f=='world'||P.f==(b.type||'board'))});
+   e.hidden=!(P.f=='all'||P.f==(b.type||'board'))});
   chips.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.k==P.f))}
  const _tabs=window.tabs;window.tabs=function(){_tabs.apply(this,arguments);try{decorate()}catch(e){console.error(e)}};
  const _show=window.show;window.show=function(){rbody.innerHTML='';crumb.textContent=B()?(B().name||'Untitled'):'';const r=_show.apply(this,arguments);syncStrip();return r};

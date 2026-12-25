@@ -7,7 +7,7 @@
  /* [id, label, scope, default combo, extra] scope: all | board | world | plan | build; extra.grp = conflict group, extra.exec = clipboard command */
  const A=[
   ['g.all','Search every board','all','ctrl+shift+f'],['g.left','Open or close the left panel (Library)','all','ctrl+b'],['g.right','Open or close the right panel (Details)','all','ctrl+shift+b'],
-  ['b.find','Search this board','all','ctrl+f'],
+  ['b.find','Search this board','all','ctrl+f'],['g.clip','Clipboard history (everything you copied)','all','ctrl+alt+v'],
   ['b.copy','Copy','board','ctrl+c',{exec:'copy'}],['b.cut','Cut','board','ctrl+x',{exec:'cut'}],['b.paste','Paste (same spot as copied)','board','ctrl+v',{exec:'paste'}],
   ['b.pastec','Paste at the mouse','board','ctrl+shift+v'],['b.dup','Duplicate (same spot)','board','ctrl+d'],['b.dupc','Duplicate at the mouse','board','ctrl+shift+d'],
   ['b.group','Group selected cards','board','ctrl+g'],['b.ungroup','Ungroup','board','ctrl+shift+g'],['b.all','Select all cards','board','ctrl+a'],

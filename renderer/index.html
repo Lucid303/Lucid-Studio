@@ -74,7 +74,7 @@ $('#fj').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=J
 /* ---------- shell ---------- */
 function show(){tabs();tools();B().type=='plan'?showPlan():B().type=='world'?showWorld():showBoard()}
 function tabs(){const t=$('#tabs');t.innerHTML='';S.boards.forEach((b,i)=>{const e=document.createElement('button');e.innerHTML=esc(b.name)+'<small style="color:var(--mut);margin-left:6px">'+({plan:'2D',world:'world',build:'3D'}[b.type]||'board')+'</small>';e.className=i==S.cur?'on':'';e.style.paddingLeft=(10+bdepth(b)*16)+'px';
- e.onclick=()=>{S.cur=i;hist=[];save();show()};e.ondblclick=async ()=>{const n=(await askText('Rename',b.name));if(n){b.name=n;save();tabs()}};e.oncontextmenu=ev=>tabMenu(ev,i);
+ e.onclick=()=>{S.cur=i;save();show()};e.ondblclick=async ()=>{const n=(await askText('Rename',b.name));if(n){b.name=n;save();tabs()}};e.oncontextmenu=ev=>tabMenu(ev,i);
  e.draggable=true;e.ondragstart=ev=>{ev.dataTransfer.setData('text/plain','tab:'+i);ev.dataTransfer.effectAllowed='move'};
  e.ondragover=ev=>{if(ev.dataTransfer.types.includes('text/plain')){ev.preventDefault();e.style.boxShadow='0 -2px 0 var(--acc) inset'}};e.ondragleave=()=>{e.style.boxShadow=''};
  e.ondrop=ev=>{ev.preventDefault();e.style.boxShadow='';const f=ev.dataTransfer.getData('text/plain');if(f.slice(0,4)!='tab:')return;const from=+f.slice(4),cur=B().id;if(from==i)return;const[mv]=S.boards.splice(from,1);S.boards.splice(i,0,mv);S.cur=S.boards.findIndex(b=>b.id==cur);save();tabs()};t.append(e)})}
@@ -173,4 +173,4 @@ function d3(){const c=$('#c3');if(!c||c.offsetParent===null)return;fit(c);const 
 show();
 </script>
 <script src="ui2.js"></script><script src="v113.js"></script><script src="gui.js"></script><script src="plan3.js"></script><script src="furn2.js"></script><script src="plan3d.js"></script><script src="v115.js"></script><script src="v116.js"></script><script src="icons.js"></script><script src="build3d.js"></script><script src="layout.js"></script><script src="sync2.js"></script><script src="split.js"></script><script src="lib2.js"></script><script src="ribbon.js"></script><script src="dlg.js"></script><script src="styles.js"></script><script src="cad.js"></script><script src="floors.js"></script><script src="gallery.js"></script><script src="v123.js"></script><script src="v125.js"></script><script src="v126.js"></script><script src="v127.js"></script><script src="v129.js"></script><script src="v131.js"></script>
-<script src="v133.js"></script><script src="conn.js"></script></body></html>
+<script src="v133.js"></script><script src="v134.js"></script><script src="conn.js"></script></body></html>
