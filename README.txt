@@ -10,6 +10,9 @@ GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
 5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.35.0.exe).
 Every time you upload a new version, GitHub rebuilds it.
 
+WHAT'S NEW IN 1.36.2
+- Space Planner imports: door and window shapes now build doors/windows in the linked 3D build (before, they were empty gaps).
+
 WHAT'S NEW IN 1.36.1
 - The + menu now has World.
 
