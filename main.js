@@ -95,7 +95,9 @@ async function lightUpdate(rel,a,tag,restart){
  const total=+d.headers.get('content-length')||a.size||0;let got=0,last=-1;const parts=[];
  for await(const ch of d.body){parts.push(ch);got+=ch.length;const p=total?Math.floor(got/total*100):0;if(p!==last){last=p;try{win.webContents.send('updProgress',p)}catch(e){}}}
  const buf=Buffer.concat(parts);if(total&&got<total)throw new Error('the download was incomplete');
- require('./lightinstall').installBundle(buf,tag,SHELL(),codeDir());restart()}
+ const r=require('./lightinstall').installBundle(buf,tag,SHELL(),codeDir(),__dirname);
+ /* only screen files changed: reload the window with the new files (instant). Otherwise restart the app. */
+ if(r.onlyRenderer&&win&&!win.isDestroyed()){app.getVersion=()=>tag;global.__lucidCode=tag;try{await win.loadFile(path.join(r.dir,'renderer','index.html'))}catch(e){restart()}}else restart()}
 function restartApp(){const self=process.env.PORTABLE_EXECUTABLE_FILE;
  if(process.platform==='win32'&&self){require('child_process').spawn('cmd.exe',['/c','timeout /t 3 /nobreak >nul & start "" "'+String(self).replace(/%/g,'%%')+'"'],{detached:true,stdio:'ignore',windowsHide:true}).unref();setTimeout(()=>app.quit(),400)}
  else{app.relaunch();setTimeout(()=>app.exit(0),400)}}

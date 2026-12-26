@@ -10,6 +10,9 @@ GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
 5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.35.0.exe).
 Every time you upload a new version, GitHub rebuilds it.
 
+WHAT'S NEW IN 1.37.2
+- Small updates reload the window in place when only renderer/ files changed (lightinstall.installBundle returns onlyRenderer, compared by sha256 against the running files). Otherwise restartApp as before. The old code folder in use is kept until the next start; boot.js prunes stale folders.
+
 WHAT'S NEW IN 1.37.1
 - Linked 3D builds add a 'Wall top' strip over every wall (0.2 m between storeys, 0.1 m on the top storey) to cover the slab edges. Skipped for raised walls or walls with a custom height.
 

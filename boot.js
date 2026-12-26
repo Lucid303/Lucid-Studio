@@ -14,7 +14,7 @@ try{
   const usable=c&&c.v&&c.shell===global.__lucidShell&&cmp(c.v,pk.version)>0&&/^[\w.-]+$/.test(c.dir||'')&&fs.existsSync(path.join(root,'main.js'));
   if(!usable)drop();                                   /* old, from another runtime, or damaged */
   else if(fs.existsSync(pend))drop();                  /* the last start with this code never finished: go back to the built-in copy */
-  else{fs.writeFileSync(pend,c.v);entry=path.join(root,'main.js');const v=c.v;app.getVersion=()=>v;global.__lucidCode=v;
+  else{try{fs.readdirSync(cd).forEach(d=>{if(d!==c.dir&&d!=='current.json'&&d!=='pending.json')fs.rmSync(path.join(cd,d),{recursive:true,force:true})})}catch(e){}fs.writeFileSync(pend,c.v);entry=path.join(root,'main.js');const v=c.v;app.getVersion=()=>v;global.__lucidCode=v;
    global.__lucidBooted=()=>{try{fs.unlinkSync(pend)}catch(e){}}}
  }
  if(entry==='./main.js'&&!global.__lucidBooted)global.__lucidBooted=()=>{};
