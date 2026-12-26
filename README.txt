@@ -10,6 +10,9 @@ GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
 5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.35.0.exe).
 Every time you upload a new version, GitHub rebuilds it.
 
+WHAT'S NEW IN 1.38.1
+3D builds no longer make separate "Wall top" parts: the walls are simply the right height to cover the floor and ceiling edges (existing builds update when they sync with their plan).
+
 WHAT'S NEW IN 1.38.0
 - Speed and size pass (see the in-app What's new). minify.js runs only on the GitHub build (CI) and shrinks the code in the build folder; the repository keeps readable source. Run 'node minify.js --force' only on a throwaway copy.
 
