@@ -2,7 +2,7 @@
    The Claude Desktop extension talks to it. Every request needs the secret token that the app wrote to connector.json,
    and requests that come from a web page (they carry an Origin header) are refused. */
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
-const READ_OPS=new Set(['status','list_boards','read_board','search','open_board']);
+const READ_OPS=new Set(['status','list_boards','read_board','search','open_board','export_document']);
 exports.READ_OPS=READ_OPS;
 exports.start=function({dir,version,call,canWrite,beforeWrite,onActivity}){
  const token=crypto.randomBytes(24).toString('hex');let queue=Promise.resolve(),wrote=false;

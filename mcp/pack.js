@@ -2,7 +2,7 @@
 const fs=require('fs'),path=require('path'),zlib=require('zlib');
 const src=path.join(__dirname,'ext');
 const {TOOLS}=require('./ext/server/index.js');
-const manifest={manifest_version:'0.2',name:'lucid-studio',display_name:'Lucid Studio',version:'1.0.0',description:'Let Claude read and edit your Lucid Studio boards, notes, worlds, floor plans and 3D builds.',long_description:'Works with the Lucid Studio desktop app on this computer. Turn on the connector in Lucid Studio (Settings > Claude), then ask Claude to read or change your boards.',author:{name:'Lucid Studio'},icon:'icon.png',
+const manifest={manifest_version:'0.2',name:'lucid-studio',display_name:'Lucid Studio',version:'1.1.0',description:'Let Claude read and edit your Lucid Studio boards, notes, worlds, floor plans and 3D builds.',long_description:'Works with the Lucid Studio desktop app on this computer. Turn on the connector in Lucid Studio (Settings > Claude), then ask Claude to read or change your boards.',author:{name:'Lucid Studio'},icon:'icon.png',
  server:{type:'node',entry_point:'server/index.js',mcp_config:{command:'node',args:['${__dirname}/server/index.js']}},
  tools:TOOLS.map(x=>({name:x.t.name,description:x.t.description.split('. ')[0].replace(/\.$/,'')})),
  compatibility:{platforms:['win32','darwin']}};

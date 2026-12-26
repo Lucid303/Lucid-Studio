@@ -70,6 +70,15 @@ async function connStart(){if(conn)return conn;const cs=require('./connector-ser
   canWrite:()=>cfg().connectorWrite!==false,beforeWrite:()=>autosave(lastTxt,true,'claude'),onActivity:()=>{lastConnAct=Date.now()}});return conn}
 function connStop(){try{conn&&conn.stop()}catch(e){}conn=null}
 const connInfo=()=>({on:!!conn,write:cfg().connectorWrite!==false,last:lastConnAct,dir:app.getPath('userData')});
+
+/* v1.39: per-board version history (kept on disk, not in the studio file) and a small report for "Report a problem" */
+const histDir=id=>{const d=path.join(app.getPath('userData'),'history',String(id).replace(/[^\w-]/g,'_'));try{fs.mkdirSync(d,{recursive:true})}catch(e){}return d};
+ipcMain.handle('histSave',async(e,id,name,txt)=>{try{const d=histDir(id),ts=Date.now();await fs.promises.writeFile(path.join(d,ts+'.json'),JSON.stringify({ts,name:String(name||''),board:txt}));const fl=(await fs.promises.readdir(d)).filter(f=>/^\d+\.json$/.test(f)).sort();while(fl.length>40){try{await fs.promises.unlink(path.join(d,fl.shift()))}catch(x){}}return{ts}}catch(x){return{error:String(x&&x.message||x)}}});
+ipcMain.handle('histList',async(e,id)=>{try{const d=histDir(id),out=[];for(const f of(await fs.promises.readdir(d)).filter(f=>/^\d+\.json$/.test(f)).sort().reverse()){try{const st=await fs.promises.stat(path.join(d,f));out.push({ts:+f.slice(0,-5),size:st.size})}catch(x){}}
+ for(const o of out.slice(0,40)){try{o.name=JSON.parse(await fs.promises.readFile(path.join(d,o.ts+'.json'),'utf8')).name}catch(x){}}return out}catch(x){return[]}});
+ipcMain.handle('histGet',async(e,id,ts)=>{try{return JSON.parse(await fs.promises.readFile(path.join(histDir(id),(+ts)+'.json'),'utf8')).board}catch(x){return null}});
+ipcMain.handle('histDel',async(e,id,ts)=>{try{const d=histDir(id);if(ts)await fs.promises.unlink(path.join(d,(+ts)+'.json'));else for(const f of await fs.promises.readdir(d))await fs.promises.unlink(path.join(d,f));return true}catch(x){return false}});
+ipcMain.handle('problemInfo',()=>{let crash='';try{crash=fs.readFileSync(path.join(app.getPath('userData'),'crash-log.txt'),'utf8').slice(-4000)}catch(e){}return{version:app.getVersion(),electron:process.versions.electron,chrome:process.versions.chrome,platform:process.platform+' '+process.arch,crash,connector:!!conn,backupDrive:!!cfg().dir,uptimeMin:Math.round(process.uptime()/60)}});
 ipcMain.handle('connectorGet',()=>connInfo());
 ipcMain.handle('connectorSet',async(e,on)=>{setCfg({connector:!!on});try{if(on)await connStart();else connStop()}catch(x){setCfg({connector:false});connStop();return Object.assign(connInfo(),{error:String(x&&x.message||x)})}return connInfo()});
 ipcMain.handle('connectorWrite',(e,v)=>{setCfg({connectorWrite:!!v});return connInfo()});

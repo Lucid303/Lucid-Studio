@@ -10,6 +10,14 @@ GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
 5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.35.0.exe).
 Every time you upload a new version, GitHub rebuilds it.
 
+WHAT'S NEW IN 1.39.0
+- Settings > Help: Report a problem (saves a report file to send me) and Version history.
+- Version history for each board (right-click a board tab). Keeps the newest 40 versions per board on this computer. You can restore, or open an old version as a copy.
+- Floors and ceilings follow the walls in linked 3D builds. Floor plan menu > "Floors and ceilings from the walls" turns it off.
+- Doors and windows in 3D: select one and set Open, Hinge and Swings to.
+- Export as readable document (web page or Markdown) from the board tab menu or + > Export.
+- Claude connector has six more tools. Save the extension file again from Settings > Claude and install it to get them.
+
 WHAT'S NEW IN 1.38.1
 3D builds no longer make separate "Wall top" parts: the walls are simply the right height to cover the floor and ceiling edges (existing builds update when they sync with their plan).
 

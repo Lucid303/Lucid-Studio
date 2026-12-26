@@ -38,7 +38,7 @@
   const base={id:b.id,name:b.name,type:typeName(b),folder:folderName(b)||undefined};
   if(b.type==='world'||b.type==='board'&&false){}
   if(b.type==='world'){return{...base,entries:(b.ents||[]).slice(0,lim).map(e=>({id:e.id,type:e.type,name:e.name,bio:clip(e.bio,3000),tags:e.tags||[],fields:e.fields||{},x:Math.round(e.x),y:Math.round(e.y)})),links:(b.links||[]).map(l=>({from:l.a,to:l.b,label:l.t||''})),total:(b.ents||[]).length}}
-  if(b.type==='plan'){const lv=b.lv||[b];return{...base,floors:lv.map((l,i)=>({name:l.n||('Floor '+(i+1)),current:(b.cl||0)===i,walls:(l.walls||[]).filter(w=>!w.k||w.k==='w').length,doorsAndWindows:(l.walls||[]).filter(w=>w.k==='d'||w.k==='n').length,furniture:(l.furn||[]).map(f=>({id:f.id,name:f.k,x:f.x,y:f.y,w:f.w,d:f.d,h:f.h,rotation:f.r||0})),labels:(l.labels||[]).map(x=>({text:x.t,x:x.x,y:x.y}))})),units:'metres'}}
+  if(b.type==='plan'){const lv=b.lv||[b];return{...base,floors:lv.map((l,i)=>({name:l.n||('Floor '+(i+1)),current:(b.cl||0)===i,walls:(l.walls||[]).filter(w=>!w.k||w.k==='w').length,doorsAndWindows:(l.walls||[]).filter(w=>w.k==='d'||w.k==='n').length,openings:(l.walls||[]).filter(w=>w.k==='d'||w.k==='n').map(w=>({id:w.id,kind:w.k==='d'?'door':'window',from:w.a,to:w.b,open_degrees:w.open||0,hinge:w.hg==='r'?'right':'left',swing_side:w.sw||'a'})).concat((l.polys||[]).filter(q=>(q.k==='d'||q.k==='n')&&q.p).map(q=>({id:q.id,kind:q.k==='d'?'door':'window',at:[Math.round(q.p.reduce((s,c)=>s+c[0],0)/q.p.length*100)/100,Math.round(q.p.reduce((s,c)=>s+c[1],0)/q.p.length*100)/100],open_degrees:q.open||0,hinge:q.hg==='r'?'right':'left',swing_side:q.sw||'a'}))).slice(0,80),rooms:(l.polys||[]).filter(q=>q.k==='r').map(q=>q.n||'Room'),furniture:(l.furn||[]).map(f=>({id:f.id,name:f.k,x:f.x,y:f.y,w:f.w,d:f.d,h:f.h,rotation:f.r||0})),labels:(l.labels||[]).map(x=>({text:x.t,x:x.x,y:x.y}))})),units:'metres'}}
   if(b.type==='build'){const ps=(b.parts||[]);return{...base,linkedToPlan:!!b.link,folders:(b.folders||[]).map(f=>({id:f.id,name:f.name,parent:f.parent||null})),parts:ps.filter(p=>!p.gen).slice(0,lim).map(p=>({id:p.id,name:p.name,shape:p.shape,position:p.pos,size:p.size,rotation:p.rot,color:p.color,material:p.mat,hidden:!!p.hide,folder:(p.folder&&(b.folders||[]).find(f=>f.id===p.folder)||{}).name})),partsFromFloorPlan:ps.filter(p=>p.gen).length,units:'metres'}}
   return{...base,cards:(b.items||[]).slice(0,lim).map(cardInfo),connectors:(b.lines||[]).filter(l=>l.a&&l.b).map(l=>({from:l.a,to:l.b,label:l.t||''})),totalCards:(b.items||[]).length}}
  function summary(b){if(b.type==='world')return(b.ents||[]).length+' entries';if(b.type==='plan')return((b.lv||[b]).length)+' floor(s)';if(b.type==='build')return(b.parts||[]).filter(p=>!p.gen).length+' parts';return(b.items||[]).length+' cards'}
@@ -120,6 +120,64 @@
  function buildEdit(a){const b=buildBoard(a),p=findPart(b,a.id);applyPart(p,a,b);refresh(b,'edited a part on "'+b.name+'"');return{ok:true}}
  function buildDelete(a){const b=buildBoard(a),p=findPart(b,a.id);b.parts=b.parts.filter(x=>x!==p);refresh(b,'removed a part from "'+b.name+'"');return{ok:true,note:'Removed. An automatic copy was taken before Claude\'s first change.'}}
 
+
+ /* ---------- v1.39: bigger jobs in one call ---------- */
+ const r2=n=>Math.round(n*100)/100,num=(v,d)=>isFinite(+v)&&v!=null&&v!==''?+v:d;
+ /* a whole floor plan from a list of rectangular rooms */
+ function planFromRooms(a){let b;if(a.board)b=findBoard(a.board);else{b=findBoard(createBoard({name:a.name||'Floor plan',type:'plan',folder:a.folder}).id)}
+  if(b.type!=='plan')throw new Error('"'+b.name+'" is not a 2D Build.');
+  const rooms=Array.isArray(a.rooms)?a.rooms:[];if(!rooms.length)throw new Error('Give at least one room: {name, x, y, width, depth} in metres (x to the east, y to the south).');
+  const lvl=a.floor!=null&&b.lv?b.lv[+a.floor]:levelOf(b);if(!lvl)throw new Error('That floor does not exist on "'+b.name+'".');
+  const H={},V={};const addI=(m,k,a0,a1)=>{k=r2(k);(m[k]=m[k]||[]).push([Math.min(a0,a1),Math.max(a0,a1)])};
+  const R=rooms.map(r=>{const x=num(r.x,0),y=num(r.y,0),w=num(r.width,0),d=num(r.depth,0);if(w<=0||d<=0)throw new Error('Room "'+str(r.name)+'" needs a width and depth above 0.');return{name:str(r.name||'Room'),x,y,w,d}});
+  R.forEach(r=>{addI(H,r.y,r.x,r.x+r.w);addI(H,r.y+r.d,r.x,r.x+r.w);addI(V,r.x,r.y,r.y+r.d);addI(V,r.x+r.w,r.y,r.y+r.d)});
+  const merge=L=>{L.sort((p,q)=>p[0]-q[0]);const o=[];L.forEach(s=>{const t=o[o.length-1];if(t&&s[0]<=t[1]+.005)t[1]=Math.max(t[1],s[1]);else o.push(s.slice())});return o};
+  /* openings: {room, side north|south|east|west, position (metres from the start of that side, default centred), width, type door|window} */
+  const ops=(Array.isArray(a.openings)?a.openings:[]).map(o=>{const r=R.find(x=>x.name.toLowerCase()===str(o.room).toLowerCase());if(!r)throw new Error('No room called "'+str(o.room)+'" in this call. Rooms: '+R.map(x=>x.name).join(', '));
+   const side=str(o.side).toLowerCase(),win=/win/i.test(str(o.type)),w=num(o.width,win?1.2:.9),len=(side==='north'||side==='south')?r.w:r.d;if(!['north','south','east','west'].includes(side))throw new Error('side must be north, south, east or west');
+   const p=num(o.position,(len-w)/2),s0=Math.max(.05,Math.min(len-w-.05,p));const horiz=side==='north'||side==='south',line=side==='north'?r.y:side==='south'?r.y+r.d:side==='west'?r.x:r.x+r.w,st=(horiz?r.x:r.y)+s0;
+   return{horiz,line:r2(line),a0:r2(st),a1:r2(st+w),k:win?'n':'d'}});
+  const walls=[],cut=(horiz,line,iv)=>{const mine=ops.filter(o=>o.horiz===horiz&&o.line===line&&o.a0<iv[1]&&o.a1>iv[0]).sort((p,q)=>p.a0-q.a0);let c=iv[0];
+   const seg=(u0,u1,k)=>{if(u1-u0<.04)return;walls.push({id:rid(),a:horiz?[r2(u0),line]:[line,r2(u0)],b:horiz?[r2(u1),line]:[line,r2(u1)],k})};
+   mine.forEach(o=>{const o0=Math.max(o.a0,iv[0]),o1=Math.min(o.a1,iv[1]);seg(c,o0,'w');seg(o0,o1,o.k);c=Math.max(c,o1)});seg(c,iv[1],'w')};
+  Object.keys(H).forEach(k=>merge(H[k]).forEach(iv=>cut(true,+k,iv)));Object.keys(V).forEach(k=>merge(V[k]).forEach(iv=>cut(false,+k,iv)));
+  if(a.replace){lvl.walls=[];lvl.polys=(lvl.polys||[]).filter(q=>q.k!=='r');lvl.labels=[]}
+  lvl.walls=(lvl.walls||[]).concat(walls);lvl.polys=lvl.polys||[];lvl.labels=lvl.labels||[];
+  R.forEach(r=>{lvl.polys.push({id:rid(),k:'r',n:r.name,p:[[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.d],[r.x,r.y+r.d]]});lvl.labels.push({id:rid(),t:r.name+' ('+r2(r.w*r.d)+' m2)',x:r2(r.x+r.w/2),y:r2(r.y+r.d/2),s:14})});
+  b.walls=lvl.walls;b.labels=lvl.labels;b.polys=lvl.polys;refresh(b,'drew '+R.length+' rooms on "'+b.name+'"');
+  return{board:b.name,id:b.id,rooms:R.length,wallPieces:walls.filter(w=>w.k==='w').length,doors:walls.filter(w=>w.k==='d').length,windows:walls.filter(w=>w.k==='n').length,note:'Metres. x runs east, y runs south. Use lucid_create_3d_from_plan to see it in 3D.'}}
+ /* a 3D build that follows a floor plan */
+ function buildFromPlan(a){const pl=findBoard(a.plan);if(pl.type!=='plan')throw new Error('"'+pl.name+'" is not a 2D Build.');
+  const nb=findBoard(createBoard({name:a.name||pl.name+' 3D',type:'build',folder:a.folder}).id);nb.link=pl.id;
+  if(!(window.buildTab&&buildTab.linkSync))throw new Error('The 3D builder is not ready yet. Try again in a moment.');
+  buildTab.linkSync(nb);if(a.auto_floors===false)nb.autoRooms=false;save();try{tabs()}catch(e){}return{id:nb.id,name:nb.name,parts:(nb.parts||[]).length,note:'Open it with lucid_open_board to look around.'}}
+ /* doors and windows: how far open, hinge side, swing side */
+ function setOpening(a){const b=findBoard(a.board);if(b.type!=='plan')throw new Error('"'+b.name+'" is not a 2D Build.');
+  let o=null;(b.lv||[b]).forEach(l=>{(l.walls||[]).forEach(w=>{if(w.id===a.id&&(w.k==='d'||w.k==='n'))o=w});(l.polys||[]).forEach(q=>{if(q.id===a.id&&(q.k==='d'||q.k==='n'))o=q})});
+  if(!o)throw new Error('No door or window with id '+a.id+'. Use lucid_read_board to list them.');
+  if(a.open_degrees!=null){const v=Math.max(0,Math.min(o.k==='d'?110:90,+a.open_degrees||0));if(v)o.open=v;else delete o.open}
+  if(a.hinge!=null){if(!/^(left|right)$/i.test(a.hinge))throw new Error('hinge must be left or right');o.hg=/^r/i.test(a.hinge)?'r':'l'}
+  if(a.swing_side!=null){if(!/^[ab]$/i.test(a.swing_side))throw new Error('swing_side must be a or b');o.sw=a.swing_side.toLowerCase()}
+  refresh(b,'changed a '+(o.k==='d'?'door':'window')+' on "'+b.name+'"');return{ok:true,open_degrees:o.open||0,hinge:o.hg==='r'?'right':'left',swing_side:o.sw||'a',note:'Shows in 3D builds linked to this plan.'}}
+ /* a world board with all its entries and links at once */
+ function createWorld(a){const names=Array.isArray(a.entries)?a.entries:[];if(!names.length&&!a.board)throw new Error('Give a list of entries: [{name, type, bio, tags, fields}].');
+  const b=a.board?worldBoard(a):findBoard(createBoard({name:a.name||'New world',type:'world',folder:a.folder}).id);
+  const colX={},rowY={};const byName={};(b.ents||[]).forEach(e=>byName[str(e.name).toLowerCase()]=e);
+  names.forEach(x=>{const t=(WTYPES.includes(str(x.type).toLowerCase())?str(x.type).toLowerCase():'character'),ci=Object.keys(colX).length;if(colX[t]==null)colX[t]=200+Object.keys(colX).length*210;rowY[t]=(rowY[t]==null?120:rowY[t]+150);
+   const e={id:rid(),type:t,name:'New entry',img:'',bio:'',tags:['WIP'],fields:{},x:colX[t],y:rowY[t]};applyEnt(e,Object.assign({},x,{type:t}));b.ents.push(e);byName[str(e.name).toLowerCase()]=e});
+  let nl=0;(Array.isArray(a.links)?a.links:[]).forEach(l=>{const A=byName[str(l.from).toLowerCase()],Bn=byName[str(l.to).toLowerCase()];if(!A||!Bn)throw new Error('A link names an entry that does not exist: "'+str(!A?l.from:l.to)+'". Names must match entries in this call or on the board.');(b.links=b.links||[]).push({a:A.id,b:Bn.id,t:str(l.label)});nl++});
+  refresh(b,'built "'+b.name+'" ('+names.length+' entries)');return{id:b.id,board:b.name,entries:names.length,links:nl}}
+ /* several cards (and arrows between them) at once */
+ function addCards(a){const b=findBoard(a.board);if(typeName(b)!=='board')throw new Error('"'+b.name+'" is not a card board.');const L=Array.isArray(a.cards)?a.cards:[];if(!L.length)throw new Error('Give a list of cards.');if(L.length>60)throw new Error('At most 60 cards per call.');
+  b.items=b.items||[];const sp=freeSpot(b),ids=[];let x=sp[0],y=sp[1],rowH=0;const cols=Math.max(1,Math.min(6,+a.columns||3));
+  L.forEach((c,n)=>{const t=str(c.type||'note').toLowerCase();if(!CARD_TYPES.includes(t))throw new Error('Card type must be one of: '+CARD_TYPES.join(', '));const [w,h]=SZ(t);
+   if(n>0&&n%cols===0){x=sp[0];y+=rowH+30;rowH=0}
+   const it={id:rid(),t,x:c.x!=null?+c.x:x,y:c.y!=null?+c.y:y,w,h,text:'',c:t==='note'?(window.COLS?COLS[n%COLS.length]:'#fff6b8'):''};
+   if(t==='entry'){it.kind=(window.defKindName&&defKindName())||'Character';it.tags=['WIP'];it.fields={};it.name=''}
+   applyCard(it,c,true);b.items.push(it);ids.push(it.id);x+=w+30;rowH=Math.max(rowH,h)});
+  let nc=0;(Array.isArray(a.arrows)?a.arrows:[]).forEach(r=>{const i=+r.from,j=+r.to;if(!(ids[i]&&ids[j]))throw new Error('arrows use positions in the cards list (0 is the first)');connect({board:b.id,from:ids[i],to:ids[j],label:r.label});nc++});
+  refresh(b,'added '+ids.length+' cards to "'+b.name+'"');return{ids,arrows:nc}}
+ function exportDoc(a){const b=findBoard(a.board);if(!window.__readableMD)throw new Error('Not ready yet.');const md=window.__readableMD(b);return{board:b.name,markdown:md.length>60000?md.slice(0,60000)+'\n...(shortened)':md}}
  const OPS={
   status:()=>({app:'Lucid Studio',version:(window.LUCID_VERSION||''),boards:S.boards.length,currentBoard:B()&&B().name}),
   list_boards:a=>({current:B()&&B().id,boards:S.boards.filter(b=>!a.type||typeName(b)===a.type).map(b=>({id:b.id,name:b.name,type:typeName(b),folder:folderName(b)||undefined,contents:summary(b)}))}),
@@ -127,7 +185,8 @@
   search:a=>search(a.query),open_board:openBoard,
   create_board:createBoard,add_card:addCard,update_card:updateCard,delete_card:deleteCard,connect_cards:connect,
   add_entry:addEntry,update_entry:updateEntry,delete_entry:deleteEntry,link_entries:linkEntries,
-  plan_add:planAdd,build_add_part:buildAdd,build_edit_part:buildEdit,build_delete_part:buildDelete};
+  plan_add:planAdd,build_add_part:buildAdd,build_edit_part:buildEdit,build_delete_part:buildDelete,
+  plan_from_rooms:planFromRooms,build_from_plan:buildFromPlan,set_opening:setOpening,create_world:createWorld,add_cards:addCards,export_document:exportDoc};
  window.__connector=async function(op,args){const f=OPS[op];if(!f)throw new Error('Unknown operation '+op);if(typeof S==='undefined'||!S.boards)throw new Error('Lucid Studio is still starting.');return f(args||{})};
  window.__connectorOps=Object.keys(OPS);
 })();
