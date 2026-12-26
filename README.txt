@@ -10,6 +10,9 @@ GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
 5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.35.0.exe).
 Every time you upload a new version, GitHub rebuilds it.
 
+WHAT'S NEW IN 1.38.0
+- Speed and size pass (see the in-app What's new). minify.js runs only on the GitHub build (CI) and shrinks the code in the build folder; the repository keeps readable source. Run 'node minify.js --force' only on a throwaway copy.
+
 WHAT'S NEW IN 1.37.2
 - Small updates reload the window in place when only renderer/ files changed (lightinstall.installBundle returns onlyRenderer, compared by sha256 against the running files). Otherwise restartApp as before. The old code folder in use is kept until the next start; boot.js prunes stale folders.
 

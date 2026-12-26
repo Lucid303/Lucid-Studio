@@ -1,3 +1,5 @@
+/* a pointer that has already lifted can no longer be captured: ignore that instead of raising an error */
+(function(){const c=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(){try{return c.apply(this,arguments)}catch(e){}}})();
 /* Lucid Studio v1.22.0 - configurable keyboard shortcuts.
    Every shortcut the app already understands is listed here with its default. A key you change is translated back
    to the default key before the rest of the app sees it, so the existing handlers keep working unchanged.

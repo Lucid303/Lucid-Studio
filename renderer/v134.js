@@ -111,8 +111,8 @@
  window.worldClip={copy:wCopy,paste:wPaste,undo:wundo,redo:wredo};
 
  /* toolbar: + menu, undo/redo, zoom, like a normal board */
- function wZoom(k){const s=$$('#wsvg');if(!s)return;const r=s.getBoundingClientRect(),mx=r.width/2,my=r.height/2,nk=Math.max(.3,Math.min(3,k));wv.x=mx-(mx-wv.x)*nk/wv.k;wv.y=my-(my-wv.y)*nk/wv.k;wv.k=nk;wMap();const z=$$('#wzl');if(z)z.textContent=Math.round(wv.k*100)+'%'}
- function wFit(){const L=B().ents||[],s=$$('#wsvg');if(!L.length||!s)return;const r=s.getBoundingClientRect(),x0=Math.min(...L.map(e=>e.x))-60,x1=Math.max(...L.map(e=>e.x))+60,y0=Math.min(...L.map(e=>e.y))-60,y1=Math.max(...L.map(e=>e.y))+60;const k=Math.max(.3,Math.min(3,Math.min(r.width/(x1-x0),r.height/(y1-y0))));wv.k=k;wv.x=(r.width-(x1-x0)*k)/2-x0*k;wv.y=(r.height-(y1-y0)*k)/2-y0*k;wMap();const z=$$('#wzl');if(z)z.textContent=Math.round(wv.k*100)+'%'}
+ function wZoom(k){const s=$$('#wsvg');if(!s)return;const r=s.getBoundingClientRect(),mx=r.width/2,my=r.height/2,nk=Math.max(.3,Math.min(3,k));wv.x=mx-(mx-wv.x)*nk/wv.k;wv.y=my-(my-wv.y)*nk/wv.k;wv.k=nk;wT();const z=$$('#wzl');if(z)z.textContent=Math.round(wv.k*100)+'%'}
+ function wFit(){const L=B().ents||[],s=$$('#wsvg');if(!L.length||!s)return;const r=s.getBoundingClientRect(),x0=Math.min(...L.map(e=>e.x))-60,x1=Math.max(...L.map(e=>e.x))+60,y0=Math.min(...L.map(e=>e.y))-60,y1=Math.max(...L.map(e=>e.y))+60;const k=Math.max(.3,Math.min(3,Math.min(r.width/(x1-x0),r.height/(y1-y0))));wv.k=k;wv.x=(r.width-(x1-x0)*k)/2-x0*k;wv.y=(r.height-(y1-y0)*k)/2-y0*k;wT();const z=$$('#wzl');if(z)z.textContent=Math.round(wv.k*100)+'%'}
  const _tools=window.tools;
  window.tools=function(){const r=_tools.apply(this,arguments);if(B().type!='world')return r;const t=$$('#tools');if(!t||t.querySelector('#wplus'))return r;
   const mk=(txt,f,ti,id)=>{const b=document.createElement('button');b.textContent=txt;b.onclick=f;if(ti)b.title=ti;if(id)b.id=id;return b};

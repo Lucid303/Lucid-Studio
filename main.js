@@ -42,22 +42,26 @@ function pruneAutosaves(){try{const d=asDir(),now=Date.now(),L=fs.readdirSync(d)
  L.forEach(x=>{const age=now-x.t;let k;if(age>7*864e5){try{fs.unlinkSync(path.join(d,x.f))}catch(e){}return}
   k=age<72e5?'a'+Math.floor(age/6e5):age<864e5?'b'+Math.floor(age/36e5):'c'+Math.floor(age/216e5);if(/crash|hang/.test(x.f))return;if(seen.has(k)){try{fs.unlinkSync(path.join(d,x.f))}catch(e){}}else seen.add(k)})}catch(e){}}
 function autosave(txt,force,tag){try{if(!txt)return;const n=Date.now();if(!force&&n-lastAuto<6e5)return;const h=crypto.createHash('md5').update(txt).digest('hex');if(h===lastHash&&!force)return;lastHash=h;lastAuto=n;
- const name='autosave-'+new Date(n).toISOString().replace(/[:.]/g,'-').slice(0,19)+(tag?'-'+tag:'')+'.json.gz';try{fs.writeFileSync(path.join(asDir(),name),zlib.gzipSync(Buffer.from(txt)));pruneAutosaves()}catch(x){}}catch(e){}}
+ const name='autosave-'+new Date(n).toISOString().replace(/[:.]/g,'-').slice(0,19)+(tag?'-'+tag:'')+'.json.gz';const fp=path.join(asDir(),name);if(force){try{fs.writeFileSync(fp,zlib.gzipSync(Buffer.from(txt)));pruneAutosaves()}catch(x){}}else zlib.gzip(Buffer.from(txt),(er,z)=>{if(er)return;fs.writeFile(fp,z,e2=>{if(!e2)pruneAutosaves()})})}catch(e){}}
 ipcMain.handle('listAutosaves',()=>{try{const d=asDir();return fs.readdirSync(d).filter(f=>/^autosave-.*\.json\.gz$/.test(f)).map(f=>{const s=fs.statSync(path.join(d,f));const t=(f.match(/-(crash|hang|memory|manual)\.json\.gz$/)||[])[1];return{name:f,time:s.mtimeMs,size:s.size,tag:t||''}}).sort((a,b)=>b.time-a.time)}catch(e){return[]}});
 ipcMain.handle('readAutosave',(e,n)=>{try{if(!/^autosave-[\w-]+\.json\.gz$/.test(n))return null;return zlib.gunzipSync(fs.readFileSync(path.join(asDir(),n))).toString('utf8')}catch(x){return null}});
 ipcMain.handle('autosaveNow',()=>{autosave(lastTxt,true,'manual');return true});
 ipcMain.handle('openAutosaves',()=>{shell.openPath(asDir());return true});
 ipcMain.handle('crashInfo',()=>{let t=0;try{t=fs.statSync(path.join(app.getPath('userData'),'studio-local.json')).mtimeMs}catch(e){}const u=uncleanStart||crashedThisRun;uncleanStart=false;crashedThisRun=false;return{unclean:u,time:t}});
 process.on('uncaughtException',err=>{try{autosave(lastTxt,true,'crash');fs.appendFileSync(path.join(app.getPath('userData'),'crash-log.txt'),new Date().toISOString()+' '+(err&&err.stack||err)+'\n')}catch(e){}});
-app.on('before-quit',()=>{try{autosave(lastTxt,true,'');fs.unlinkSync(flagFile())}catch(e){}});
+app.on('before-quit',()=>{try{if(lastTxt)fs.writeFileSync(path.join(app.getPath('userData'),'studio-local.json'),lastTxt)}catch(e){}try{const d=cfg().dir;if(lastTxt&&d&&fs.existsSync(d))fs.writeFileSync(path.join(d,'studio-latest.json'),lastTxt)}catch(e){}try{autosave(lastTxt,true,'');fs.unlinkSync(flagFile())}catch(e){}});
 ipcMain.handle('dirStatus',()=>{const d=cfg().dir;return d&&fs.existsSync(d)?d:null});
 ipcMain.handle('pickDir',async()=>{const r=await dialog.showOpenDialog(win,{title:'Choose a folder on your flash drive',properties:['openDirectory','createDirectory']});if(r.canceled)return null;setCfg({dir:r.filePaths[0]});return r.filePaths[0]});
-ipcMain.handle('backup',(e,txt)=>{try{fs.writeFileSync(path.join(app.getPath('userData'),'studio-local.json'),txt)}catch(x){}lastTxt=txt;autosave(txt);
- const d=cfg().dir;if(!d||!fs.existsSync(d))return{ok:false};
- try{fs.writeFileSync(path.join(d,'studio-latest.json'),txt);const n=Date.now();
-  if(n-lastStamp>120000){lastStamp=n;fs.writeFileSync(path.join(d,'studio-backup-'+new Date().toISOString().replace(/[:.]/g,'-').slice(0,19)+'.json'),txt);
-   const old=fs.readdirSync(d).filter(f=>f.startsWith('studio-backup-')).sort();while(old.length>30)fs.unlinkSync(path.join(d,old.shift()))}
-  return{ok:true,path:d}}catch(x){return{ok:false}}});
+/* backups are written in the background (a slow flash drive no longer freezes the window); only the newest text is ever written */
+let bkRun=false,bkTxt=null,bkWait=[];
+async function bkDo(txt){const fp=fs.promises;try{await fp.writeFile(path.join(app.getPath('userData'),'studio-local.json'),txt)}catch(x){}
+ const d=cfg().dir;if(!d)return{ok:false};try{await fp.access(d)}catch(e){return{ok:false}}
+ try{await fp.writeFile(path.join(d,'studio-latest.json'),txt);const n=Date.now();
+  if(n-lastStamp>120000){lastStamp=n;await fp.writeFile(path.join(d,'studio-backup-'+new Date().toISOString().replace(/[:.]/g,'-').slice(0,19)+'.json'),txt);
+   const old=(await fp.readdir(d)).filter(f=>f.startsWith('studio-backup-')).sort();while(old.length>30)await fp.unlink(path.join(d,old.shift()))}
+  return{ok:true,path:d}}catch(x){return{ok:false}}}
+function bkKick(){if(bkRun||bkTxt==null)return;bkRun=true;const t=bkTxt,w=bkWait;bkTxt=null;bkWait=[];bkDo(t).catch(()=>({ok:false})).then(r=>{w.forEach(f=>f(r));bkRun=false;bkKick()})}
+ipcMain.handle('backup',(e,txt)=>{lastTxt=txt;autosave(txt);return new Promise(res=>{bkTxt=txt;bkWait.push(res);bkKick()})});
 /* ---------- Claude connector (off until you turn it on in Settings > Claude) ---------- */
 let conn=null,lastConnAct=0;
 async function connStart(){if(conn)return conn;const cs=require('./connector-server');
