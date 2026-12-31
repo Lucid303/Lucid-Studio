@@ -89,11 +89,13 @@
   const order=(a,c)=>(Math.round((a.y||0)/90)-Math.round((c.y||0)/90))||((a.x||0)-(c.x||0));
   const card=(i,lvl)=>{switch(i.t){
    case'head':H1(i.text||'Heading',Math.min(4,lvl));break;
-   case'note':case'comment':P(i.text);break;
+   case'note':case'comment':P((i.tlab?'['+i.tlab+'] ':'')+(i.text||''));break;
    case'todo':if(i.text)H1(i.text,Math.min(4,lvl+1));LIST((i.items||[]).filter(x=>x.t).map(x=>x.t),(i.items||[]).filter(x=>x.t).map(x=>!!x.d));break;
    case'doc':H1(i.title||i.name||'Document',Math.min(4,lvl+1));P(docText(i));break;
    case'table':TBL((i.rows||[]).map(r=>r.map(str)));break;
    case'entry':H1(i.name||'Entry',Math.min(4,lvl+1));P(str(i.kind)+((i.tags||[]).length?' - '+i.tags.join(', '):''));IMG(i.img||i.src,i.name);KV(i.fields);break;
+   case'map':H1('Map'+(i.text?': '+i.text:''),Math.min(4,lvl+1));if((i.pins||[]).length)LIST(i.pins.map(p=>(p.t||'Pin')+(p.n?' - '+p.n:'')+' ('+(+p.lat).toFixed(4)+', '+(+p.lon).toFixed(4)+')'));break;
+   case'draw':IMG(i.src,'Sketch');break;
    case'img':IMG(i.src,i.name||i.caption);break;
    case'color':P('Colour '+str(i.hex));break;
    case'bl':{const t=S.boards.find(x=>x.id==i.target);P('Link to board: '+(t?t.name:'(missing)'));break}

@@ -10,6 +10,10 @@ GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
 5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.35.0.exe).
 Every time you upload a new version, GitHub rebuilds it.
 
+WHAT'S NEW IN 1.41.0
+- The + menu is grouped into sections with icons and a search box.
+- Sketch, Map, Row, Timeline and Pinterest import were rebuilt (see the in-app What's new list).
+
 WHAT'S NEW IN 1.40.0
 - 3D Build > Import takes a floor plan .dxf (Space Planner, one file per floor, or a plain line drawing) and builds it in 3D straight away, as ordinary editable parts in folders. No linked 2D plan needed. You can also drop the file onto the 3D view.
 

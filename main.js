@@ -173,6 +173,34 @@ ipcMain.handle('pinterest',async(e,url)=>{const w=new BrowserWindow({width:1100,
   const out=groups.filter(g=>g.imgs.length);
   return out}finally{if(!w.isDestroyed())w.destroy();refocus()}});
 
+/* Pinterest, v1.41: live progress, no downloading until you pick pins, cancel, pin titles */
+let pinStop=null;
+ipcMain.handle('pinCancel',()=>{if(pinStop)pinStop()});
+ipcMain.handle('pin2',async(e,url,opts)=>{opts=opts||{};const max=Math.max(10,Math.min(600,+opts.max||300)),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+ const w=new BrowserWindow({width:1100,height:850,parent:win,title:'Pinterest - log in, open your board, then click the blue Collect button',webPreferences:{partition:'persist:pin'}});
+ let cancelled=false;pinStop=()=>{cancelled=true;if(!w.isDestroyed())w.destroy()};
+ const send=m=>{try{win.webContents.send('pinProgress',m)}catch(x){}};
+ const inject=()=>w.isDestroyed()?0:w.webContents.executeJavaScript(`(()=>{if(document.getElementById('lucid-go')||!document.body)return;const b=document.createElement('button');b.id='lucid-go';b.textContent='Collect pins from this page';b.style.cssText='position:fixed;z-index:2147483647;right:16px;bottom:16px;padding:12px 18px;font:600 15px system-ui;background:#1f4fd8;color:#fff;border:0;border-radius:8px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4)';b.onclick=()=>{window.__lucidGo=1;b.textContent='Collecting... keep this window open';b.disabled=true};document.body.append(b)})()`).catch(()=>{});
+ w.on('page-title-updated',ev=>ev.preventDefault());
+ const COLLECT=`(async(max)=>{const m=new Map();let same=0,last=0;window.__lucidN=0;for(let i=0;i<150&&same<4&&m.size<max;i++){document.querySelectorAll('a[href*="/pin/"]').forEach(a=>{const im=a.querySelector('img');if(!im)return;const u=im.currentSrc||im.src||'';if(!/i\\.pinimg\\.com/.test(u)||/\\/(30x30|60x60|75x75)/.test(u))return;const mm=a.href.match(/\\/pin\\/(\\d+)/),id=mm?mm[1]:u;if(!m.has(id))m.set(id,{id,u:u.replace(/\\/\\d+x(\\d+)?(_RS)?\\//,'/736x/'),t:u.replace(/\\/\\d+x(\\d+)?(_RS)?\\//,'/236x/'),title:(im.alt||'').trim().slice(0,200),href:a.href.split('?')[0]})});window.__lucidN=m.size;window.scrollBy(0,1200);await new Promise(r=>setTimeout(r,900));same=m.size==last?same+1:0;last=m.size}return[...m.values()].slice(0,max)})(${max})`;
+ const secScan=`(()=>{const p=location.pathname.split('/').filter(Boolean);if(p.length!=2)return{board:decodeURIComponent(p[p.length-1]||'Pinterest').replace(/-/g,' '),secs:[]};const out=new Map();document.querySelectorAll('a[href]').forEach(a=>{let h;try{h=new URL(a.href,location.href)}catch(e){return}if(h.hostname!=location.hostname)return;const q=h.pathname.split('/').filter(Boolean);if(q.length==3&&q[0]==p[0]&&q[1]==p[1]&&!/^(pins|_created|_saved|more_ideas|activity)$/.test(q[2])&&!out.has(h.pathname))out.set(h.pathname,{url:h.href,name:(()=>{const bad=/^(see pin|see all|see more|view|more|pins?|\\d+.*)$/i;const c=[a.getAttribute('aria-label'),a.title,...(a.innerText||'').split('\\n')].map(x=>(x||'').replace(/\\s*\\d+\\s*pins?$/i,'').trim()).filter(x=>x&&!bad.test(x));return c[0]||decodeURIComponent(q[2]).replace(/-/g,' ')})()})});return{board:decodeURIComponent(p[1]).replace(/-/g,' '),secs:[...out.values()].slice(0,30)}})()`;
+ const collect=async label=>{const pr=w.webContents.executeJavaScript(COLLECT);const tick=setInterval(async()=>{if(w.isDestroyed())return;const n=await w.webContents.executeJavaScript('window.__lucidN||0').catch(()=>0);send({phase:'collect',n,label})},500);try{return await pr}finally{clearInterval(tick)}};
+ try{w.loadURL(url).catch(()=>{});send({phase:'wait'});
+  for(;;){if(w.isDestroyed())throw new Error(cancelled?'Cancelled':'The Pinterest window was closed before collecting');await inject();
+   if(await w.webContents.executeJavaScript('!!window.__lucidGo').catch(()=>false))break;await sleep(700)}
+  const info=opts.sections===false?{board:'Pinterest',secs:[]}:await w.webContents.executeJavaScript(secScan).catch(()=>({board:'Pinterest',secs:[]}));
+  const groups=[{name:info.board||'Pinterest',pins:await collect(info.board||'Pinterest')}];
+  const seen=new Set(groups[0].pins.map(p=>p.id));
+  for(let i=0;i<info.secs.length;i++){const sc=info.secs[i];if(cancelled||w.isDestroyed())break;try{send({phase:'section',n:i+1,of:info.secs.length,label:sc.name});await w.loadURL(sc.url).catch(()=>{});await sleep(3000);const ps=(await collect(sc.name)).filter(p=>!seen.has(p.id));ps.forEach(p=>seen.add(p.id));groups.push({name:sc.name,pins:ps})}catch(x){}}
+  if(cancelled)throw new Error('Cancelled');
+  return groups.filter(g=>g.pins.length)}
+ finally{pinStop=null;if(!w.isDestroyed())w.destroy();refocus()}});
+ipcMain.handle('pinFetch',async(e,urls)=>{const ses=session.fromPartition('persist:pin'),out=new Array(urls.length).fill(null);let next=0,done=0,stop=false;pinStop=()=>{stop=true};
+ const send=m=>{try{win.webContents.send('pinProgress',m)}catch(x){}};
+ const work=async()=>{while(!stop){const i=next++;if(i>=urls.length)return;try{if(/^https:\/\/i\.pinimg\.com\//.test(urls[i])){const r=await ses.fetch(urls[i]);if(r.ok){const b=Buffer.from(await r.arrayBuffer());if(b.length<8e6)out[i]='data:'+(r.headers.get('content-type')||'image/jpeg')+';base64,'+b.toString('base64')}}}catch(x){}done++;send({phase:'download',n:done,of:urls.length})}};
+ try{await Promise.all([work(),work(),work(),work()])}finally{pinStop=null}
+ if(stop)throw new Error('Cancelled');return out});
+
 /* Google Docs / Sheets / Slides: downloads the text export using your Google sign-in */
 const gx=url=>{const m=url.match(/\/(document|spreadsheets|presentation)\/d\/([\w-]+)/);if(!m)return null;const k=m[1],id=m[2],g=(url.match(/gid=(\d+)/)||[])[1];
  return{id,mime:k=='spreadsheets'?'text/csv':'text/plain',kind:{document:'Google Doc',spreadsheets:'Google Sheet',presentation:'Google Slides'}[k],u:`https://docs.google.com/${k}/d/${id}/`+(k=='presentation'?'export/txt':k=='document'?'export?format=txt':'export?format=csv'+(g?'&gid='+g:''))}};
