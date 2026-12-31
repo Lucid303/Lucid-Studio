@@ -10,6 +10,12 @@ GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
 5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.35.0.exe).
 Every time you upload a new version, GitHub rebuilds it.
 
+WHAT'S NEW IN 2.1.0
+- Undo toast after deleting cards or World entries; World boards get Ctrl+Z / Ctrl+Y.
+- Align, space evenly and tidy for selected cards; board templates.
+- Ctrl+K reaches Sketch commands, Settings tabs and World entries.
+- Sketch: skew a selection, brush presets, one-row ribbon. Tooltips on icon-only buttons.
+
 WHAT'S NEW IN 2.0.0
 - Sketch is a full paint program: layers (blend, opacity), bucket fill and gradients, color picker, select + move/copy/cut/paste/resize/rotate, text, shapes, curves, 10 brushes, symmetry, adjustments, canvas resize/crop/rotate/flip, paste or drop in pictures, zoom to 3200%.
 - Ctrl+K command palette, Ctrl+/ shortcut sheet, first-run tips, a Saved note after autosave, and a selection bar for several cards.

@@ -30,6 +30,7 @@
   add('App','Open or close the Library panel',()=>key('b',{ctrlKey:true}),null,'Ctrl+B');add('App','Open or close the Details panel',()=>key('b',{ctrlKey:true,shiftKey:true}),null,'Ctrl+Shift+B');add('App','Clipboard history',()=>key('v',{ctrlKey:true,altKey:true}),null,'Ctrl+Alt+V');
   /* cards and entries from every board */
   if(q&&q.length>=2){const ql=q.toLowerCase();let n=0;S.boards.forEach((b,i)=>{(b.items||[]).forEach(it=>{if(n>=8)return;const tx=String(it.name||it.text||it.title||it.url||'').replace(/<[^>]+>/g,'');if(tx&&tx.toLowerCase().includes(ql)){n++;add('Found in your boards',tx.slice(0,70),()=>{go(i);setTimeout(()=>{try{msel.clear();msel.add(it.id);if(window.relayoutAll)relayoutAll();show()}catch(e){}},60)},b.name)}})})}
+  (window.__cmdExtra||[]).forEach(f=>{try{(f(q)||[]).forEach(c=>out.push(c))}catch(e){}});
   return out}
  function palette(){if(document.getElementById('kpal'))return;const w=document.createElement('div');w.id='kpal';w.innerHTML='<div class="kb"><input placeholder="Type a command, board name, or text to find..." aria-label="Command palette"><div class="kl"></div><div class="kf">Up and down to choose, Enter to run, Esc to close</div></div>';document.body.append(w);
   const inp=w.querySelector('input'),L=w.querySelector('.kl');let rows=[],act=0;
@@ -57,7 +58,7 @@
  const bar=document.createElement('div');bar.id='selbar';document.body.append(bar);let lastN=-1;
  const refresh=()=>{let n=0;try{n=B()&&B().type=='board'?msel.size:0}catch(e){}if(n==lastN)return;lastN=n;if(n<2){bar.classList.remove('on');return}bar.innerHTML='<b>'+n+' selected</b>';[['Duplicate',()=>key('d',{ctrlKey:true})],['Group',()=>key('g',{ctrlKey:true})],['Copy',()=>key('c',{ctrlKey:true})],['Delete',()=>key('Delete'),'red'],['Clear',()=>key('Escape')]].forEach(([t,f,c])=>{const b=document.createElement('button');b.textContent=t;if(c)b.className=c;b.onclick=()=>{f();setTimeout(refresh,50)};bar.append(b)});bar.classList.add('on')};
  ['pointerup','keyup'].forEach(ev=>document.addEventListener(ev,()=>setTimeout(refresh,30),true));
- addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()=='k'){const t=e.target;if(t&&t.closest&&t.closest('.pw'))return;e.preventDefault();e.stopPropagation();palette();return}
+ addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()=='k'){const t=e.target;if(t&&/TEXTAREA|INPUT/.test(t.tagName)&&t.type!="range"&&t.type!="checkbox")return;e.preventDefault();e.stopPropagation();palette();return}
   if((e.ctrlKey||e.metaKey)&&e.key=='/'){e.preventDefault();e.stopPropagation();shortcutSheet()}},true);
  setTimeout(()=>showTips(false),2500);
 })();
