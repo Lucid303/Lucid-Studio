@@ -18,9 +18,9 @@
     d.innerHTML='<b>'+esc(r.l)+'</b> <span style="color:var(--mut);font-size:12px">in '+esc(S.boards[r.bi].name||'Board')+(r.t?' ('+esc(r.t)+')':'')+'</span><div style="font-size:12px;color:var(--mut)">'+esc(r.s)+'</div>';d.onclick=()=>go(r)})};
   inp.oninput=upd;inp.focus();setTimeout(()=>inp.focus(),50)}
  window.searchAll=searchAll;
- addEventListener('keydown',e=>{if(e.ctrlKey&&e.shiftKey&&(e.key=='F'||e.key=='f')){e.preventDefault();searchAll()}},true);
+ addEventListener('keydown',e=>{if(e.ctrlKey&&e.shiftKey&&(e.key=='F'||e.key=='f')){e.preventDefault();(window.searchAll||searchAll)()}},true);
  /* header button */
- const addBtn=()=>{if(document.getElementById('sall'))return;const s=document.getElementById('srch');if(!s)return;const b=document.createElement('button');b.id='sall';b.textContent='Search all';b.title='Search every board (Ctrl+Shift+F)';b.onclick=searchAll;s.after(b)};
+ const addBtn=()=>{if(document.getElementById('sall'))return;const s=document.getElementById('srch');if(!s)return;const b=document.createElement('button');b.id='sall';b.textContent='Search all';b.title='Search every board (Ctrl+Shift+F)';b.onclick=()=>(window.searchAll||searchAll)();s.after(b)};
  /* ---------- restore from dated backups ---------- */
  async function restorePicker(){if(!window.api)return false;const L=await api.listBackups();if(!L.length){alert('No backups found. Click Backup drive and choose the folder first.');return true}
   const M=modal('Restore a backup','520px');ek('div',{textContent:'Pick a copy to load. This replaces everything in the app (your current data is kept as one more backup first).'},M.body).style.cssText='font-size:12px;color:var(--mut);margin-bottom:8px';

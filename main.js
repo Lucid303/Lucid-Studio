@@ -265,3 +265,15 @@ ipcMain.handle('exportBoard',async(e,o)=>{
   try{fs.unlinkSync(tmp)}catch(x){}
  }
 });
+
+/* v2.2.0 quick capture: Ctrl+Alt+N opens a small always-on-top note window; the text goes to a board in the Studio */
+(function(){const{globalShortcut}=require('electron');let cw=null;
+ const open=()=>{try{if(cw&&!cw.isDestroyed()){cw.show();cw.focus();return}
+  cw=new BrowserWindow({width:460,height:310,frame:false,alwaysOnTop:true,resizable:false,skipTaskbar:true,title:'Quick capture',webPreferences:{preload:path.join(__dirname,'renderer','capture-preload.js'),contextIsolation:true}});
+  cw.loadFile(path.join(__dirname,'renderer','capture.html'));cw.on('closed',()=>{cw=null})}catch(e){}};
+ app.whenReady().then(()=>{try{globalShortcut.register('CommandOrControl+Alt+N',open)}catch(e){}});
+ app.on('will-quit',()=>{try{globalShortcut.unregisterAll()}catch(e){}});
+ ipcMain.on('capture-submit',(ev,d)=>{try{if(win&&!win.isDestroyed())win.webContents.send('quick-capture',d)}catch(e){}try{if(cw&&!cw.isDestroyed())cw.close()}catch(e){}});
+ ipcMain.on('capture-close',()=>{try{if(cw&&!cw.isDestroyed())cw.close()}catch(e){}});
+ ipcMain.handle('capture-boards',async()=>{try{return await win.webContents.executeJavaScript('S.boards.filter(b=>b.type=="board").map(b=>b.name)')}catch(e){return[]}});
+})();

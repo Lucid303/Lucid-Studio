@@ -12,22 +12,12 @@
  /* ---- 2: deleting cards shows an Undo toast ---- */
  const _ta=window.trashAdd;
  if(_ta)window.trashAdd=function(L){const r=_ta.apply(this,arguments);try{const n=L.length,ids=L.map(i=>i.id),bid=B().id;if(n)toast('Deleted '+n+(n==1?' card':' cards'),'Undo',()=>{const b=S.boards.find(x=>x.id==bid)||B();const tr=(S.trash||[]);const back=[];ids.forEach(id=>{const k=tr.map(t=>t.it.id).lastIndexOf(id);if(k>=0){back.push(tr.splice(k,1)[0].it)}});back.forEach(it=>{if(!b.items.some(x=>x.id==it.id))b.items.push(it)});save();try{show()}catch(e){}})}catch(e){}return r};
- /* ---- 1: World boards get undo and redo ---- */
- const WH=new Map();window.__WH=WH;let wt=0;
- const wjson=b=>JSON.stringify({e:b.ents||[],l:b.links||[]});
- function wsnap(){const b=B();if(!b||b.type!='world')return;let h=WH.get(b.id);const j=wjson(b);if(!h){WH.set(b.id,{u:[],r:[],last:j});return}if(j==h.last)return;h.u.push(h.last);if(h.u.length>60)h.u.shift();h.r=[];h.last=j}
- const wsched=()=>{clearTimeout(wt);wt=setTimeout(wsnap,350)};
- ['pointerup','keyup','input','change','click'].forEach(ev=>document.addEventListener(ev,()=>{if(B()&&B().type=='world')wsched()},true));
- setInterval(()=>{if(B()&&B().type=='world')wsnap()},1200);
- function wapply(j){const d=JSON.parse(j),b=B();b.ents=d.e;b.links=d.l;save();try{show()}catch(e){}}
- const wsig=j=>{try{const d=JSON.parse(j);return JSON.stringify([d.e.map(e=>[e.id,e.name,e.type,Math.round(e.x||0),Math.round(e.y||0),(e.tags||[]).join(','),JSON.stringify(e.fields||{}),e.notes||e.desc||'']),d.l.map(l=>[l.a,l.b,l.t||l.label||''])])}catch(x){return j}};
- function wundo(){wsnap();const b=B(),h=WH.get(b.id);if(!h){toast('Nothing to undo');return}const cur=wsig(h.last);let n=null;while(h.u.length){const c=h.u.pop();if(wsig(c)!=cur){n=c;break}}if(n===null){toast('Nothing to undo');return}h.r.push(h.last);h.last=n;wapply(n);h.last=wjson(B())}
- function wredo(){const b=B(),h=WH.get(b.id);if(!h)return;const cur=wsig(h.last);let n=null;while(h.r.length){const c=h.r.pop();if(wsig(c)!=cur){n=c;break}}if(n===null)return;h.u.push(h.last);h.last=n;wapply(n);h.last=wjson(B())}
- window.worldUndo=wundo;window.worldRedo=wredo;
+ /* World boards already had Ctrl+Z / Ctrl+Y (v1.34); the toast below just uses it */
  /* an entry deleted in a World board gets the same Undo toast */
- let lastN=-1,lastB=null;setInterval(()=>{const b=B();if(!b||b.type!='world'){lastN=-1;return}const n=(b.ents||[]).length;if(lastB==b.id&&lastN>n&&!window.__wundoing)toast('Entry deleted','Undo',()=>wundo());lastN=n;lastB=b.id},500);
+ let zt=0;addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&/^[zy]$/i.test(e.key))zt=Date.now()},true);
+ let lastN=-1,lastB=null;setInterval(()=>{const b=B();if(!b||b.type!='world'){lastN=-1;return}const n=(b.ents||[]).length;if(lastB==b.id&&lastN>n&&Date.now()-zt>1500)toast('Entry deleted','Undo',()=>key('z',{ctrlKey:true}));lastN=n;lastB=b.id},500);
  /* ---- 4: align and distribute (selection bar + palette) ---- */
- const sel=()=>{const b=B();return b&&b.type=='board'?b.items.filter(i=>msel.has(i.id)):[]};
+ const sel=()=>{const b=B();if(!b||b.type!='board')return[];return [...msel].map(x=>typeof x=='object'?x:b.items.find(i=>i.id==x)).filter(Boolean)};
  function moveTo(it,x,y){const dx=x-it.x,dy=y-it.y;it.x=Math.round(x);it.y=Math.round(y);try{applyGeom(it)}catch(e){}if(it.t=='col'){B().items.filter(k=>k.col==it.id).forEach(k=>{k.x+=dx;k.y+=dy;try{applyGeom(k)}catch(e){}})}}
  function align(mode){const L=sel().filter(i=>!i.col);if(L.length<2)return;const minX=Math.min(...L.map(i=>i.x)),maxR=Math.max(...L.map(i=>i.x+i.w)),minY=Math.min(...L.map(i=>i.y)),maxB=Math.max(...L.map(i=>i.y+i.h)),cx=(minX+maxR)/2,cy=(minY+maxB)/2;
   L.forEach(i=>{if(mode=='l')moveTo(i,minX,i.y);if(mode=='r')moveTo(i,maxR-i.w,i.y);if(mode=='c')moveTo(i,cx-i.w/2,i.y);if(mode=='t')moveTo(i,i.x,minY);if(mode=='b')moveTo(i,i.x,maxB-i.h);if(mode=='m')moveTo(i,i.x,cy-i.h/2)});fin()}
@@ -53,7 +43,7 @@
   Object.keys(TPL).forEach(n=>add('New board from template',n,()=>fromTemplate(n),'Starts with ready-made cards'));
   add('Board','Version history (restore an earlier version)...',()=>window.openBoardHistory&&openBoardHistory(),'Saved automatically');if(onBoard){
    [['Align left','l'],['Align right','r'],['Align tops','t'],['Align bottoms','b'],['Center left-right','c'],['Center up-down','m']].forEach(([t,m])=>add('Selected cards',t,()=>align(m)));add('Selected cards','Space evenly left-right',()=>dist('h'));add('Selected cards','Space evenly up-down',()=>dist('v'));add('Selected cards','Arrange in a neat grid',tidy)}
-  if(b&&b.type=='world'){add('World','Undo',wundo,null,'Ctrl+Z');add('World','Redo',wredo,null,'Ctrl+Y');(b.ents||[]).forEach(e=>{if(q&&q.length>=2&&String(e.name||'').toLowerCase().includes(q.toLowerCase()))add('Found in your boards',e.name,()=>{try{wsel=e.id;wMap();wSide()}catch(x){}},'World entry')})}
+  if(b&&b.type=='world'){add('World','Undo',()=>key('z',{ctrlKey:true}),null,'Ctrl+Z');add('World','Redo',()=>key('y',{ctrlKey:true}),null,'Ctrl+Y');(b.ents||[]).forEach(e=>{if(q&&q.length>=2&&String(e.name||'').toLowerCase().includes(q.toLowerCase()))add('Found in your boards',e.name,()=>{try{wsel=e.id;wMap();wSide()}catch(x){}},'World entry')})}
   S.boards.forEach((bb,i)=>{if(bb.type=='world'&&q&&q.length>=2)(bb.ents||[]).forEach(e=>{if(bb!==b&&String(e.name||'').toLowerCase().includes(q.toLowerCase()))add('Found in your boards',e.name,()=>{S.cur=i;save();show();setTimeout(()=>{try{wsel=e.id;wMap();wSide()}catch(x){}},80)},bb.name)})});
   TABS.forEach(([t,k])=>add('App','Settings: '+t,()=>openSettings(k)));
   const pm=window.__paintLast;if(document.querySelector('.pfull')&&pm&&pm.d){const P=pm;

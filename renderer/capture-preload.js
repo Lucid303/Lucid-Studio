@@ -1,0 +1,1 @@
+const{contextBridge,ipcRenderer:r}=require('electron');contextBridge.exposeInMainWorld('capture',{send:d=>r.send('capture-submit',d),close:()=>r.send('capture-close'),boards:()=>r.invoke('capture-boards')});

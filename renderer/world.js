@@ -103,10 +103,10 @@ function boardMouse(v,st){msel.clear();applyZoom();v.addEventListener('wheel',e=
    v.onpointermove=ev=>{if(Math.abs(ev.clientX-sx)+Math.abs(ev.clientY-sy)>4)panned=true;v.scrollLeft=l-(ev.clientX-sx);v.scrollTop=t-(ev.clientY-sy)};
    v.onpointerup=()=>{v.onpointermove=null;v.onpointerup=null};return}
   if(e.button!=0||(e.target!=v&&e.target!=st))return;
-  clearSel();const r=v.getBoundingClientRect(),ox=(v.scrollLeft+e.clientX-r.left)/bz,oy=(v.scrollTop+e.clientY-r.top)/bz,rb=document.createElement('div');rb.className='rb';rb.style.display='none';st.append(rb);v.setPointerCapture(e.pointerId);
+  const keepSel=e.shiftKey||e.altKey,subtract=e.altKey;if(!keepSel)clearSel();const r=v.getBoundingClientRect(),ox=(v.scrollLeft+e.clientX-r.left)/bz,oy=(v.scrollTop+e.clientY-r.top)/bz,rb=document.createElement('div');rb.className='rb';rb.style.display='none';st.append(rb);v.setPointerCapture(e.pointerId);
   v.onpointermove=ev=>{const x=(v.scrollLeft+ev.clientX-r.left)/bz,y=(v.scrollTop+ev.clientY-r.top)/bz;rb.style.cssText='left:'+Math.min(ox,x)+'px;top:'+Math.min(oy,y)+'px;width:'+Math.abs(x-ox)+'px;height:'+Math.abs(y-oy)+'px'};
   v.onpointerup=ev=>{const x=(v.scrollLeft+ev.clientX-r.left)/bz,y=(v.scrollTop+ev.clientY-r.top)/bz,x0=Math.min(ox,x),x1=Math.max(ox,x),y0=Math.min(oy,y),y1=Math.max(oy,y);rb.remove();v.onpointermove=null;v.onpointerup=null;
-   B().items.forEach(it=>{if(it.x<x1&&it.x+it.w>x0&&it.y<y1&&it.y+it.h>y0){msel.add(it);const el=document.querySelector('.it[data-id="'+it.id+'"]');if(el)el.classList.add('sel')}})}})}
+   B().items.forEach(it=>{if(it.x<x1&&it.x+it.w>x0&&it.y<y1&&it.y+it.h>y0){const el=document.querySelector('.it[data-id="'+it.id+'"]');if(subtract){msel.delete(it);if(el)el.classList.remove('sel')}else{msel.add(it);if(el)el.classList.add('sel')}}})}})}
 
 /* ---------- menus: + button, right-click on cards, tabs and world entries ---------- */
 (function(){const s=document.createElement('style');s.textContent=`body{flex-direction:column}#wrap{flex:1;min-height:0;display:flex}#side{width:200px;flex:none;background:#e7e5df;border-right:1px solid var(--line);overflow:auto;padding:8px 6px}

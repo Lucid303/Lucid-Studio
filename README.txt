@@ -10,6 +10,13 @@ GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
 5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.35.0.exe).
 Every time you upload a new version, GitHub rebuilds it.
 
+WHAT'S NEW IN 2.2.0
+- Ctrl+Alt+N quick capture window (needs the Studio running; restarts the exe once on update).
+- [[board links]], search filters, Shift/Alt marquee selection, select-by-type in Ctrl+K.
+- 2D Build right-click menu on pieces and walls.
+- Sketch: clone stamp, smudge, save selection, merge visible layers.
+- Fix: Align / Space evenly now work with mouse-selected cards.
+
 WHAT'S NEW IN 2.1.0
 - Undo toast after deleting cards or World entries; World boards get Ctrl+Z / Ctrl+Y.
 - Align, space evenly and tidy for selected cards; board templates.
