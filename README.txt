@@ -10,6 +10,11 @@ GET THE EXE WITHOUT INSTALLING NODE (GitHub builds it)
 5. When it finishes (about 3 minutes), open the run and download "Lucid-Studio-exe" at the bottom. Unzip it to get the exe (named Lucid-Studio-v1.35.0.exe).
 Every time you upload a new version, GitHub rebuilds it.
 
+WHAT'S NEW IN 2.0.0
+- Sketch is a full paint program: layers (blend, opacity), bucket fill and gradients, color picker, select + move/copy/cut/paste/resize/rotate, text, shapes, curves, 10 brushes, symmetry, adjustments, canvas resize/crop/rotate/flip, paste or drop in pictures, zoom to 3200%.
+- Ctrl+K command palette, Ctrl+/ shortcut sheet, first-run tips, a Saved note after autosave, and a selection bar for several cards.
+- Old vector sketches convert to a single layer the first time you open them.
+
 WHAT'S NEW IN 1.41.0
 - The + menu is grouped into sections with icons and a search box.
 - Sketch, Map, Row, Timeline and Pinterest import were rebuilt (see the in-app What's new list).
